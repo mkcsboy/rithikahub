@@ -1,8 +1,11 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { rs } from '@/lib/day';
 import { rupees, type Notice } from '@/lib/form';
 import { t } from '@/lib/messages';
 import { photoLinks } from '@/lib/photos';
 import { requireUser } from '@/lib/session';
+import { day } from '@/lib/tickets';
 import { Field, Flash } from '@/lib/ui';
 import { addSalary, resetPhone, saveBasic, saveJob, setActive, uploadPhoto } from '../actions';
 import { JobFields } from '../job-fields';
@@ -30,6 +33,12 @@ export default async function StaffProfile({ params, searchParams }: {
         .eq('profile_id', id).order('effective_from', { ascending: false })).data
     : null;
   const branches = owner ? (await db.from('branches').select('id, name').order('name')).data : null;
+  // empty for anyone who may not see it
+  const { data: work } = await db.rpc('staff_performance', { target: id });
+  const performance = work as {
+    handled: number; pending: number; overdue: number;
+    mismatches: { branch: string; branch_id: string; date: string; difference: number }[];
+  } | null;
 
   return (
     <>
@@ -47,6 +56,27 @@ export default async function StaffProfile({ params, searchParams }: {
           <div className="muted">{t.appName}{person.is_active ? '' : ` · ${t.disabled}`}</div>
         </div>
       </div>
+
+      {performance && (
+        <>
+          <h2>{t.performance}</h2>
+          <div className="card">
+            <div>{t.ticketsHandled}: <strong>{performance.handled}</strong></div>
+            <div>{t.ticketsPending}: <strong>{performance.pending}</strong></div>
+            <div>{t.overdueFiles}: <strong>{performance.overdue}</strong></div>
+          </div>
+          <div className="card">
+            <strong>{t.cashMismatches}</strong>
+            {!performance.mismatches.length && <div>{t.none}</div>}
+            {performance.mismatches.map((m) => (
+              <div key={`${m.branch_id} ${m.date}`}>
+                <Link href={`/closing?branch=${m.branch_id}&date=${m.date}`}>{day(m.date)}, {m.branch}</Link>
+                {' '}<span className="warn">{rs(m.difference)}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
 
       {canEdit && (
         <>

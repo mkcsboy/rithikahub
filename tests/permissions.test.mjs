@@ -493,6 +493,41 @@ test('document copies: consent first, own branch only, every view logged', async
   await denied(as(STAFF, 'select public.open_file($1)', [file.id]));
 });
 
+test('copies expire 45 days after the work is finished; records stay; only the server deletes', async () => {
+  const ticket = await newTicket(STAFF, { phone: '9000000045' });
+  await as(STAFF, 'select public.record_consent($1)', [ticket]);
+  await as(STAFF, 'select public.add_ticket_file($1, null, $2)', [ticket, `${ticket}/old.jpg`]);
+  const mine = async () => (await server('select * from public.expired_copies()'))
+    .filter((copy) => copy.path.startsWith(ticket));
+  const age = (finished, uploaded) => Promise.all([
+    db.query(`update public.tickets set status_since = now() - $2 * interval '1 day' where id = $1`, [ticket, finished]),
+    db.query(`update public.ticket_files set uploaded_at = now() - $2 * interval '1 day' where ticket_id = $1`, [ticket, uploaded]),
+  ]);
+
+  await age(100, 100);
+  assert.equal((await mine()).length, 0); // still open
+  await status(STAFF, ticket, 'cancelled', 'customer left');
+  await age(44, 100);
+  assert.equal((await mine()).length, 0);
+  await age(46, 1);
+  assert.equal((await mine()).length, 0); // added after it finished
+  await age(46, 100);
+  const [copy] = await mine();
+
+  for (const user of [null, STAFF, OWNER]) {
+    await denied(as(user, 'select * from public.expired_copies()'));
+    await denied(as(user, 'select public.copies_deleted($1)', [[copy.id]]));
+  }
+  await server('select public.copies_deleted($1)', [[copy.id]]);
+  assert.equal((await mine()).length, 0);
+  assert.equal((await as(STAFF, 'select * from public.file_list($1)', [ticket])).length, 0);
+  await denied(as(STAFF, 'select public.open_file($1)', [copy.id]));
+  const kept = await db.query('select deleted_at from public.ticket_files where ticket_id = $1', [ticket]);
+  assert.equal(kept.rows.length, 1);
+  const history = await as(STAFF, 'select note from public.ticket_history($1)', [ticket]);
+  assert.ok(history.some((e) => e.note === 'Copies deleted after 45 days: 1'));
+});
+
 // ---- Step 3c: customer tracking link ----
 // The server (service_role) builds the customer's page.
 async function server(sql, params = []) {
@@ -752,4 +787,87 @@ test('owner expenses: owner only, never edited, drawer untouched, cancelled with
   await cancel(OWNER, 'typed twice');
   const [row] = await as(OWNER, 'select * from public.owner_expenses where id = $1', [expense]);
   assert.deepEqual([row.cancelled_by, row.cancel_reason], [OWNER, 'typed twice']);
+});
+
+// ---- Step 5c: renewal reminders ----
+test('renewals: owner only, from 30 days before, gone once the customer comes back', async () => {
+  const phone = '9000000009';
+  const due = async () => (await as(OWNER, 'select * from public.renewals()')).filter((r) => r.mobile === phone);
+  await db.query('update public.services set renewal_period_months = 12 where id = $1', [SERVICE]);
+  const ticket = await newTicket(STAFF, { phone, paid: 500 });
+  await status(STAFF, ticket, 'delivered');
+  const deliveredAgo = (days) => db.query(
+    `update public.tickets set status_since = now() - interval '12 months' + make_interval(days => $2) where id = $1`,
+    [ticket, days]);
+
+  await deliveredAgo(40); // due in about 40 days
+  assert.equal((await due()).length, 0);
+  await deliveredAgo(20);
+  const [row] = await due();
+  assert.deepEqual([row.ticket_id, row.branch_id, row.customer_name], [ticket, A, 'Customer']);
+  await deliveredAgo(-100); // long past due still shows
+  assert.equal((await due()).length, 1);
+  for (const user of [STAFF, MANAGER]) {
+    assert.equal((await as(user, 'select * from public.renewals()')).length, 0);
+  }
+  await denied(as(null, 'select * from public.renewals()'));
+
+  const again = await newTicket(STAFF, { phone });
+  assert.equal((await due()).length, 0);
+  await status(STAFF, again, 'cancelled', 'changed their mind');
+  assert.equal((await due()).length, 1);
+});
+
+// ---- Step 5d: chart figures ----
+test('report: owner only, and its totals match the dashboard', async () => {
+  const report = async (user, from = 0) => (await as(user,
+    'select public.report(public.today() - $1::int, public.today()) r', [from]))[0].r;
+  const rows = await report(OWNER);
+  const board = await as(OWNER, 'select * from public.dashboard()');
+  const own = (await db.query(`select branch_id, coalesce(sum(amount_paise), 0)::int total from public.owner_expenses
+    where cancelled_at is null and business_date = public.today() group by branch_id`)).rows;
+  for (const b of board) {
+    const mine = rows.filter((r) => r.branch_id === b.branch_id);
+    const total = (key) => mine.reduce((sum, r) => sum + r[key], 0);
+    const extra = own.find((o) => o.branch_id === b.branch_id)?.total ?? 0;
+    assert.equal(total('revenue'), Number(b.revenue_paise), `${b.branch_name} revenue`);
+    assert.equal(total('expense'), Number(b.expense_paise) + extra, `${b.branch_name} expense`);
+  }
+  const sources = new Set(rows.map((r) => r.source));
+  for (const source of ['Passport', 'Xerox', 'money_transfer']) assert.ok(sources.has(source), source);
+  // an older general owner expense shows only when the period reaches it
+  await db.query(`insert into public.owner_expenses (business_date, amount_paise, purpose, created_by)
+                  values (public.today() - 20, 700, 'x', $1)`, [OWNER]);
+  const general = (list) => list.filter((r) => r.branch_id === null && r.expense === 700).length;
+  assert.deepEqual([general(await report(OWNER, 6)), general(await report(OWNER, 29))], [0, 1]);
+  for (const user of [STAFF, MANAGER]) assert.deepEqual(await report(user, 29), []);
+  await denied(as(null, 'select public.report(public.today(), public.today())'));
+});
+
+// ---- Staff performance ----
+test('staff performance: owner and own-branch manager only; counts and cash mismatches', async () => {
+  const get = async (user, target) => (await as(user, 'select public.staff_performance($1) p', [target]))[0].p;
+  const before = await get(OWNER, COLLEAGUE);
+  const open = await newTicket(COLLEAGUE);
+  const done = await newTicket(COLLEAGUE, { paid: 500 });
+  await status(COLLEAGUE, done, 'delivered');
+  const gone = await newTicket(COLLEAGUE);
+  await status(COLLEAGUE, gone, 'cancelled', 'x');
+  await db.query('update public.tickets set due_date = public.today() - 1 where id = $1', [open]);
+  const now = await get(MANAGER, COLLEAGUE);
+  assert.deepEqual(['handled', 'pending', 'overdue'].map((k) => now[k] - before[k]), [2, 1, 1]);
+
+  const expected = Number((await summary(STAFF, A)).expected_paise);
+  const close = (user, counted, note) =>
+    as(user, 'select public.close_day($1, public.today(), $2, $3)', [A, counted, note]);
+  await close(COLLEAGUE, expected - 200, 'short');
+  const mine = (await get(OWNER, COLLEAGUE)).mismatches;
+  assert.deepEqual([mine.length, mine[0].difference, mine[0].branch], [1, -200, 'A']);
+  await close(MANAGER, expected, null); // counted again by someone else, and it matches
+  assert.equal((await get(OWNER, COLLEAGUE)).mismatches.length, 0);
+
+  for (const [user, target] of [[STAFF, COLLEAGUE], [COLLEAGUE, COLLEAGUE], [MANAGER, OTHER], [MANAGER, MANAGER]]) {
+    assert.equal(await get(user, target), null);
+  }
+  await denied(as(null, 'select public.staff_performance($1)', [STAFF]));
 });

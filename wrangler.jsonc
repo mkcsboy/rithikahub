@@ -1,8 +1,14 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "rithikahub",
-  "main": ".open-next/worker.js",
+  "main": "worker/index.mjs",
+  // takes secret keys out of the built app before it is packed
+  "build": { "command": "node scripts/strip-secrets.mjs" },
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" }
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  // customers' document copies: private, no public address
+  "r2_buckets": [{ "binding": "DOCUMENTS", "bucket_name": "rithikahub-documents" }],
+  // every night at 2:00 India time: delete document copies past 45 days
+  "triggers": { "crons": ["30 20 * * *"] }
 }

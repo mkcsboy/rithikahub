@@ -25,7 +25,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const now = today();
   const since = new Date(Date.parse(now) - 30 * 86400000).toISOString().slice(0, 10);
 
-  const [board, closingRows, walletRows, leave, ownRows] = await Promise.all([
+  const [board, closingRows, walletRows, leave, ownRows, renewalRows] = await Promise.all([
     db.rpc('dashboard'),
     db.from('day_closings').select('*').gte('business_date', since).order('id', { ascending: false }),
     // the newest reading of each wallet: latest day, end of day before start of day
@@ -37,8 +37,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       .limit(1, { referencedTable: 'wallet_readings' }),
     db.rpc('leave_list'),
     db.from('owner_expenses').select('branch_id, amount_paise').eq('business_date', now).is('cancelled_at', null),
+    db.rpc('renewals'),
   ]);
-  const error = board.error ?? closingRows.error ?? walletRows.error ?? leave.error ?? ownRows.error;
+  const error = board.error ?? closingRows.error ?? walletRows.error ?? leave.error ?? ownRows.error ?? renewalRows.error;
   const all = (board.data ?? []) as Row[];
   const picked = (await searchParams).branch;
   const chosen = all.find((b) => b.branch_id === picked);
@@ -46,6 +47,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const shown = new Set(rows.map((b) => b.branch_id));
   const names = new Map(all.map((b) => [b.branch_id, b.branch_name]));
   const sum = (key: Exclude<keyof Row, 'branch_id' | 'branch_name'>) => rows.reduce((total, r) => total + r[key], 0);
+
+  const renewalsDue = ((renewalRows.data ?? []) as { branch_id: string }[]).filter((r) => shown.has(r.branch_id));
 
   // general expenses count only in "all branches"
   const own = ((ownRows.data ?? []) as { branch_id: string | null; amount_paise: number }[])
@@ -103,6 +106,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         [t.net, sum('revenue_paise') - sum('expense_paise') - own, true],
       ]} />
       <p><Link href="/dashboard/expenses">{t.ownerExpenses}</Link></p>
+      <p><Link href="/dashboard/charts">{t.charts}</Link></p>
       {sum('unreceived_paise') !== 0 && (
         <p className="warn">{t.revenueWithDue}: {rs(sum('unreceived_paise'))}</p>
       )}
@@ -112,6 +116,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <Link className="card" href="/tickets?view=dues">
         {t.views.dues}: <strong>{rs(sum('due_paise'))}</strong> ({sum('dues')} {t.tickets.toLowerCase()})
       </Link>
+
+      <Link className="card" href="/dashboard/renewals">{t.renewals}: <strong>{renewalsDue.length}</strong></Link>
 
       <h2>{t.cashMismatches}</h2>
       {!mismatches.length && <p>{t.none}</p>}

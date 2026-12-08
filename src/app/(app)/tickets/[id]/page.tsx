@@ -152,7 +152,9 @@ export default async function TicketPage({ params, searchParams }: {
       <ul className="muted">
         {(history as Event[] | null)?.map((e) => (
           <li key={e.id}>
-            {when.format(new Date(e.created_at))}, {e.created_by_name ?? t.theCustomer}:{' '}
+            {when.format(new Date(e.created_at))},{' '}
+            {/* no person: the customer, or the nightly deletion of old copies */}
+            {e.created_by_name ?? (e.note?.startsWith('Copies deleted') ? t.automatic : t.theCustomer)}:{' '}
             {[e.status && t.statuses[e.status], e.note].filter(Boolean).join(' · ')}
           </li>
         ))}

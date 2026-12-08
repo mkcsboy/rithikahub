@@ -8,7 +8,8 @@ Business management web app for multi-branch service centres.
 ## 1. Tech and ground rules
 
 - Next.js (TypeScript), mobile first
-- Supabase: database, authentication, private file storage
+- Supabase: database, authentication, staff photos. Free plan keeps no backups: run `npm run backup`
+- Cloudflare R2 (private bucket): customer document copies; photos are made smaller before upload
 - Hosting: Cloudflare
 - Currency INR; timezone Asia/Kolkata
 - English interface, with text kept in one place so other languages can be added
@@ -45,6 +46,7 @@ Business management web app for multi-branch service centres.
 - No staff ID proof documents are uploaded or stored
 - The app generates a staff ID card with photo and staff code; its QR code is added with attendance
 - Performance: tickets handled, pending and overdue; cash mismatches on days they closed
+- Performance is on the staff profile, for the owner and the manager of that staff member. Tickets count for whoever handles them now; cancelled and rejected are left out. Mismatches cover the last 30 days
 - Deactivating a staff member blocks login and keeps their history
 
 ### 3.2 Services
@@ -169,14 +171,17 @@ Owner accounting follows the owner's own method and will be defined later.
 - Overdue files and dues are all that stand now; cash mismatches cover the last 30 days
 - An owner expense does not reduce a drawer; it only reduces net, and can be for one branch or general. Salaries are not taken from net for now
 - Renewal reminders show from 30 days before the due date, counted from delivery
+- A renewal stays listed until the customer gets a new ticket for the same service
+- Charts cover the last 7 or 30 days. Branches are ranked by net; general expenses count only for all branches together
 
 ## 4. Security and privacy
 
 - Never store customer OTPs or government portal passwords
 - Mask Aadhaar and other ID numbers; do not store full numbers as text
-- Documents are private, opened only through short-lived links
+- Documents are private: each opening is checked and then sent by the app; the file store has no public address
 - Log who views or downloads ID documents
-- Record customer consent; delete documents after a set period **[CONFIRM: 90 days after delivery]**
+- Record customer consent. Delete document copy files 45 days after the ticket is delivered, cancelled or rejected
+- All other records (tickets, history, view log, money, day closings) are kept for ever
 - Have an experienced developer review security and data protection duties before using real data
 
 ## 5. Build order

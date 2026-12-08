@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
+import { CopyField } from '@/lib/copy-field';
 import { rs } from '@/lib/day';
 import type { Notice } from '@/lib/form';
 import { t } from '@/lib/messages';
 import { admin } from '@/lib/supabase';
-import { day, FILE_ACCEPT, type Status } from '@/lib/tickets';
-import { Field, Flash } from '@/lib/ui';
+import { day, type Status } from '@/lib/tickets';
+import { Flash } from '@/lib/ui';
 import { agree, sendCopy } from './actions';
 
 // Not for search engines, and the address must not travel to other sites.
@@ -71,7 +72,7 @@ export default async function Track({ params, searchParams }: {
               <option value="">{t.otherDocument}</option>
             </select>
           </label>
-          <Field label={t.copyFile} name="file" type="file" accept={FILE_ACCEPT} required />
+          <CopyField />
           <button>{t.upload}</button>
         </form>
       )}

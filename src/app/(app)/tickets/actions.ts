@@ -1,10 +1,10 @@
 'use server';
 
 import { redirect } from 'next/navigation';
+import { copyPath, copyProblem, saveCopy } from '@/lib/documents';
 import { done, optional, paise, text } from '@/lib/form';
 import { t } from '@/lib/messages';
 import { requireUser } from '@/lib/session';
-import { FILE_TYPES } from '@/lib/tickets';
 
 const page = (form: FormData) => `/tickets/${text(form, 'ticket')}`;
 const money = (form: FormData, key: string) => paise(optional(form, key)) ?? 0;
@@ -75,12 +75,13 @@ export async function uploadFile(form: FormData) {
   const { db } = await requireUser();
   const ticket = text(form, 'ticket');
   const file = form.get('file') as File;
-  const type = FILE_TYPES[file.type];
-  if (!type) done(page(form), { message: t.wrongFileType });
-  const path = `${ticket}/${crypto.randomUUID()}.${type}`;
-  // Row rules refuse the upload without consent or from another branch.
-  const upload = await db.storage.from('ticket-documents').upload(path, file, { contentType: file.type });
-  if (upload.error) done(page(form), upload.error);
+  const problem = copyProblem(file);
+  if (problem) done(page(form), problem);
+  // Nothing is stored without consent or from another branch.
+  const { data: allowed } = await db.rpc('can_upload', { ticket });
+  if (!allowed) done(page(form), { message: t.notAllowed });
+  const path = copyPath(ticket, file);
+  await saveCopy(path, file);
   const document = optional(form, 'document');
   const { error } = await db.rpc('add_ticket_file', {
     ticket, document: document && Number(document), file_path: path,

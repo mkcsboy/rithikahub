@@ -1,6 +1,6 @@
+import { CopyField } from '@/lib/copy-field';
 import { t } from '@/lib/messages';
 import type { server } from '@/lib/supabase';
-import { FILE_ACCEPT } from '@/lib/tickets';
 import { Field } from '@/lib/ui';
 import { recordConsent, removeFile, uploadFile } from '../actions';
 
@@ -22,6 +22,7 @@ export async function Copies({ db, ticket, consented, documents, canSeeViews }: 
   return (
     <>
       <h2>{t.copies}</h2>
+      <p className="muted">{t.copiesKept}</p>
       {!consented && (
         <form action={recordConsent} className="card">
           {hidden}
@@ -41,7 +42,7 @@ export async function Copies({ db, ticket, consented, documents, canSeeViews }: 
               <option value="">{t.otherDocument}</option>
             </select>
           </label>
-          <Field label={t.copyFile} name="file" type="file" accept={FILE_ACCEPT} required />
+          <CopyField />
           <button>{t.upload}</button>
         </form>
       )}

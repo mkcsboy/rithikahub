@@ -8,3 +8,4 @@ next-env.d.ts
 !.env.example
 .dev.vars
 test-logins.local.txt
+backups/

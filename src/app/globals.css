@@ -36,3 +36,11 @@ a.card { color: inherit; text-decoration: none; }
 .qrcode { max-width: 24rem; margin-inline: auto; }
 .qrcode svg { display: block; width: 100%; height: auto; }
 .warn { color: var(--bad); font-size: 0.9rem; }
+/* chart bars: revenue blue, expenses orange (checked for colour blindness) */
+.group { margin-bottom: 0.75rem; }
+.bar { display: flex; align-items: center; gap: 0.5rem; margin-top: 2px; font-size: 0.85rem; }
+.bar div { flex: 1; }
+.bar i { display: block; height: 8px; border-radius: 0 4px 4px 0; background: #2a78d6; }
+.bar.out i, .legend span.out { background: #eb6834; }
+.bar b { width: 8rem; text-align: right; font-weight: 400; font-variant-numeric: tabular-nums; }
+.legend span { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: #2a78d6; margin-left: 0.75rem; }
