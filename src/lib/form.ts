@@ -1,0 +1,16 @@
+import { redirect } from 'next/navigation';
+import { t } from './messages';
+
+export const text = (form: FormData, key: string) => String(form.get(key) ?? '').trim();
+export const optional = (form: FormData, key: string) => text(form, key) || null;
+export const paise = (rupees: string | null) => (rupees === null ? null : Math.round(Number(rupees) * 100));
+export const rupees = (value: number | null) => (value === null ? '' : (value / 100).toFixed(2));
+
+// Return to a page with the result of a database call.
+export function done(path: string, error?: { code?: string; message: string } | null): never {
+  if (!error) redirect(`${path}?ok=1`);
+  const message = error.code === '42501' ? t.notAllowed : error.message;
+  redirect(`${path}?error=${encodeURIComponent(message)}`);
+}
+
+export type Notice = { ok?: string; error?: string };

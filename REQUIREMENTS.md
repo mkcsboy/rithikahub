@@ -1,0 +1,204 @@
+# RithikaHub: Requirements
+
+Business management web app for multi-branch service centres.
+**Goal:** no customer file gets forgotten and no rupee goes missing.
+
+> Items marked **[CONFIRM]** are assumptions. Check them before building the related step.
+
+## 1. Tech and ground rules
+
+- Next.js (TypeScript), mobile first
+- Supabase: database, authentication, private file storage
+- Hosting: Cloudflare
+- Currency INR; timezone Asia/Kolkata
+- English interface, with text kept in one place so other languages can be added
+- Permissions are enforced in the database (Row Level Security), not only on screen
+- Money records are never deleted. Every change keeps the old value, who changed it, when and why (see 3.5 for who can change)
+- A ticket can be created in under one minute
+
+## 2. Roles
+
+| Area | Staff | Branch manager | Owner |
+|---|---|---|---|
+| Tickets and payments | Create and update in own branches | All in own branches | All branches |
+| Counter sales and wallet history | Enter and update in own branches | Enter and update in own branches | All branches |
+| Daily closing | Enter counted cash | Verify | See all and mismatches |
+| Expenses | Enter (no approval) | Enter (no approval) | See all; own expense entry (details later) |
+| Wallets (create) | No | No | Add and edit, per branch |
+| Attendance | Own only | Own branch, correct with reason | All, with history |
+| Own staff profile | View; edit name, phone, emergency contact, photo | Same | Same |
+| Other staff profiles | View name, designation, branch, photo in own branches | View and edit name, phone, email, emergency contact, photo in own branches | Add, edit, deactivate, see salary |
+| Leave | Apply | Recommend | Approve |
+| Services | View | Add and edit | Add, edit, disable |
+| Branches and rules | View own | View own | Add, edit, disable |
+
+- Login is by email and password.
+- A staff member can belong to more than one branch. There can be several owners.
+- A ticket is visible to all staff in its branch, so a colleague can take it over.
+- If a branch has no manager, the owner does the manager's tasks.
+- Customers have no login. They use a private tracking link.
+
+## 3. Features
+
+### 3.1 Staff management
+- Profile: name, photo, email, phone, emergency contact, branches, designation, role, joining date, shift, staff code, salary details (owner only)
+- No staff ID proof documents are uploaded or stored
+- The app generates a staff ID card with photo and staff code; its QR code is added with attendance
+- Performance: tickets handled, pending and overdue; cash mismatches on days they closed
+- Deactivating a staff member blocks login and keeps their history
+
+### 3.2 Services
+- Added by the manager or owner in the app; nothing is hardcoded
+- One list shared by all branches; changes are logged
+- Name, category, actual cost (what the company pays to do the service), required documents (optional), expected days, renewal period (optional)
+- A ticket keeps the cost that applied when it was created
+- Counter items (xerox, print, etc.) are in the same list under their own category, with cost and expected days optional **[CONFIRM]**
+
+### 3.3 Tickets
+- Find or add a customer by mobile number, pick a service, tick off documents, upload photos, record consent and payment
+- Ticket number includes the branch code
+- Statuses: New, Documents pending, In progress, Submitted to office, Ready, Delivered, Cancelled, Rejected
+- Every status change records who and when
+- Follow-up list: overdue, missing documents, stuck at office
+
+### 3.4 Customer tracking and WhatsApp
+- Tracking link shows status, timeline, pending documents and balance due
+- Link allows document upload. It is hard to guess, expires, and never displays uploaded documents
+- First version: a button opens a ready-typed WhatsApp message
+- Later: automatic sending through the WhatsApp Business API
+
+### 3.5 Money (staff and manager accounting)
+
+Owner accounting follows the owner's own method and will be defined later.
+
+**Ticket payments**
+- Payments by cash or UPI, full or part
+- When starting a ticket, staff enter the total amount charged to the customer and the amount received now
+- The ledger fills from the ticket and shows:
+  - **Collected amount:** money received from the customer
+  - **Service amount:** actual cost paid by the company
+  - **Revenue amount:** total charged - service amount
+  - **Pending due:** total charged - collected amount
+- Example: charged 500, collected 500, service amount 350, revenue 150
+- Revenue with a pending due is shown as not yet fully received
+- A charge below the actual cost is flagged
+- Pending dues list
+
+**Counter sales (replaces the handwritten daily book)**
+- Each entry: item, amount, cash or GPay/QR. Entered as it happens or later
+- Items include xerox, print, colour print, lamination, spiral binding, scan, PVC card, photo, DTP and online services
+- GPay/QR amounts count in sales totals (branch and owner dashboards) but not in counter cash
+
+**Money transfer** (example: 5500 + 60)
+- Cash received 5,560
+- Shop income = extra charge / 3 = 20; the portal's share is the other 40
+- The wallet goes down by the amount plus the portal's share (5,540)
+- Rounding when the charge does not divide by 3 **[CONFIRM]**
+
+**Hand cash** (cash given to a customer through AEPS or QR, example: 100 + 10)
+- Counter cash goes down by 100
+- The charge (10) is fully shop income. It adds to counter cash only if paid in cash
+- AEPS: the AEPS wallet goes up by 100. QR: the money arrives in the QR account, no wallet change
+
+**Recharge**
+- No commission. Cash received goes up and the wallet goes down by the same amount
+
+**Wallets**
+- The owner adds wallets per branch (money transfer, AEPS, government services and others)
+- Managers and staff keep the history up to date: top-ups, spending, returns
+- Balance and low-balance alert
+
+**Expenses**
+- Staff or manager enter them directly; counter cash goes down at once; no approval
+
+**Daily closing per branch**
+- Opening cash is a fixed amount for each branch, the same every day; it can differ between branches. The owner sets it **[CONFIRM]**
+- Expected cash = opening cash + cash received - hand cash given - cash expenses - cash refunds (if allowed) - cash already handed to the owner
+- Staff enter counted cash; differences are flagged and need a note
+- The closing screen shows two amounts: cash to hand to the owner, and cash that stays in the drawer (the opening amount)
+- Hand to owner = counted cash - opening cash **[CONFIRM]**
+- The app records the amount handed over and who handed it
+
+**Corrections**
+- Within 24 hours of an entry, anyone in the branch can change it
+- After 24 hours, only the manager or owner can
+
+### 3.6 Attendance and leave
+- Shop screen shows a branch QR code that changes every 30 seconds
+- Staff scan from their registered phone; location is checked
+- Check-in and check-out use server time
+- Shift timings, grace period, weekly offs and holidays are configurable
+- Present, late, absent and on-leave view
+- Manual correction requires a reason and is logged
+- Leave request, recommendation, approval and balance
+
+### 3.7 Owner dashboard
+- Switch between one branch and all branches
+- Today: collected amount, service amount, revenue amount, expenses, net (revenue - expenses)
+- Overdue files, dues, cash mismatches, low wallets
+- Attendance today; pending leave approvals
+- Charts: revenue and expense over time, earnings by service, branch ranking
+- Renewal reminder list
+- The owner can record an expense with branch, amount and purpose (details with owner accounting)
+
+## 4. Security and privacy
+
+- Never store customer OTPs or government portal passwords
+- Mask Aadhaar and other ID numbers; do not store full numbers as text
+- Documents are private, opened only through short-lived links
+- Log who views or downloads ID documents
+- Record customer consent; delete documents after a set period **[CONFIRM: 90 days after delivery]**
+- Have an experienced developer review security and data protection duties before using real data
+
+## 5. Build order
+
+Finish and test each step before starting the next. Steps 2 and 3 were swapped so the daily book comes first **[CONFIRM]**.
+
+| Step | Build | Done when |
+|---|---|---|
+| 1 | Logins, branches, staff profiles, services | Each role sees only what section 2 allows |
+| 2 | Counter sales, wallets, expenses, daily closing | A test day's cash matches by hand calculation |
+| 3 | Tickets, documents, payments, dues, tracking link, WhatsApp button | A ticket goes from New to Delivered |
+| 4 | QR attendance and leave | An old QR or wrong location is rejected |
+| 5 | Owner dashboard, owner accounting, renewals, branch comparison | Totals match the underlying records |
+
+**Not in scope now:** payroll, AI chatbot, online payment gateway, native mobile app.
+
+## 6. Setup data (entered in the app, not hardcoded)
+
+The owner adds branches (name and code). The manager or owner adds services. The names below are optional test data only.
+
+**Test branches:** Kovur (KVR), Mugalivakkam (MGV), Paraniputhur (PPR). Codes are **[CONFIRM]**
+
+**Test logins:** one staff, one branch manager, one owner. Passwords stay in a local file that is not committed.
+
+**Example services:**
+
+1. PAN card
+2. Passport application
+3. Aadhaar-related assistance
+4. Voter ID
+5. Driving licence
+6. Vehicle PUC
+7. Vehicle insurance
+8. Income certificate
+9. Community certificate
+10. Residence certificate
+11. Birth or death certificate
+12. Ration card
+13. GST registration
+14. MSME (Udyam) registration
+15. Food licence (FSSAI)
+16. Income tax return filing
+17. Bill payments
+18. PF claim and PF balance
+
+For testing, use any dummy cost, an empty checklist and 7 expected days.
+
+## 7. Open questions
+
+1. How many branches and staff?
+2. Which branches have a manager?
+3. How close to the shop must staff be to check in? (suggested: 100 m)
+4. Are refunds allowed, and who approves them?
+5. How does the owner's own accounting work?
