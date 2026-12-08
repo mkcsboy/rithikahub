@@ -25,3 +25,14 @@ export async function markAttendance(form: FormData) {
   });
   done(error ? `/attendance/check?b=${encodeURIComponent(branch)}&c=${encodeURIComponent(code)}` : '/attendance', error);
 }
+
+export async function correctAttendance(form: FormData) {
+  const { db } = await requireUser();
+  const branch = text(form, 'branch');
+  const date = text(form, 'date');
+  const { error } = await db.rpc('correct_attendance', {
+    target: text(form, 'person'), branch, day: date,
+    time_in: text(form, 'time_in'), time_out: optional(form, 'time_out'), reason: text(form, 'reason'),
+  });
+  done(`/attendance/day?branch=${branch}&date=${date}`, error);
+}

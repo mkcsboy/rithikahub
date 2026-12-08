@@ -8,7 +8,11 @@ import { Field, Flash } from '@/lib/ui';
 async function saveBranch(form: FormData) {
   'use server';
   const { db } = await requireUser();
-  const row = { name: text(form, 'name'), code: text(form, 'code').toUpperCase() };
+  const grace = optional(form, 'grace'); // on the edit form only
+  const row = {
+    name: text(form, 'name'), code: text(form, 'code').toUpperCase(),
+    ...(grace !== null && { grace_minutes: Number(grace) }),
+  };
   const id = text(form, 'id');
   const { data, error } = id
     ? await db.from('branches').update(row).eq('id', id).select('id')
@@ -36,7 +40,7 @@ async function toggleBranch(form: FormData) {
 
 export default async function Branches({ searchParams }: { searchParams: Promise<Notice> }) {
   const { db, me } = await requireUser();
-  const { data: branches } = await db.from('branches').select('id, name, code, is_active, latitude, radius_m').order('name');
+  const { data: branches } = await db.from('branches').select('id, name, code, is_active, latitude, radius_m, grace_minutes').order('name');
   const owner = me.role === 'owner';
   return (
     <>
@@ -52,6 +56,7 @@ export default async function Branches({ searchParams }: { searchParams: Promise
                 <input type="hidden" name="id" value={b.id} />
                 <Field label={t.name} name="name" defaultValue={b.name} required />
                 <Field label={t.code} name="code" defaultValue={b.code} required />
+                <Field label={t.grace} name="grace" type="number" min="0" max="120" defaultValue={b.grace_minutes} required />
                 <button>{t.save}</button>
               </form>
               <form action={saveLocation}>

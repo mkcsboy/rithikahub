@@ -17,6 +17,11 @@ const jobArgs = (form: FormData) => ({
   new_branch_ids: form.getAll('branch').map(String),
 });
 
+// owner only, like the rest of the job details
+const weeklyOff = (target: string, form: FormData) => ({
+  target, weekday: optional(form, 'weekly_off') === null ? null : Number(text(form, 'weekly_off')),
+});
+
 export async function createStaff(form: FormData) {
   const { db, me } = await requireUser();
   if (me.role !== 'owner') done('/staff', { message: t.notAllowed });
@@ -30,6 +35,8 @@ export async function createStaff(form: FormData) {
     await logins.deleteUser(target); // no profile was written, so remove the unused login
     done('/staff/new', saved.error);
   }
+  const off = await db.rpc('set_weekly_off', weeklyOff(target, form));
+  if (off.error) done(`/staff/${target}`, off.error);
   redirect(`/staff/${target}?ok=1`);
 }
 
@@ -37,7 +44,9 @@ export async function saveJob(form: FormData) {
   const { db } = await requireUser();
   const target = text(form, 'id');
   const { error } = await db.rpc('save_staff', { target, new_email: text(form, 'current_email'), ...jobArgs(form) });
-  done(`/staff/${target}`, error);
+  if (error) done(`/staff/${target}`, error);
+  const off = await db.rpc('set_weekly_off', weeklyOff(target, form));
+  done(`/staff/${target}`, off.error);
 }
 
 export async function saveBasic(form: FormData) {

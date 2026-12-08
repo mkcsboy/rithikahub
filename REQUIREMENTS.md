@@ -143,9 +143,16 @@ Owner accounting follows the owner's own method and will be defined later.
 - The owner sets each shop's location and distance (default 100 m). One check-in and one check-out a day
 - Check-in and check-out use server time
 - Shift timings, grace period, weekly offs and holidays are configurable
+- Late: after the shift start plus the branch's grace period (default 10 minutes). One weekly off day per person; one holiday list for all branches
+- Corrections: the manager for own-branch staff (not their own day), the owner for anyone
 - Present, late, absent and on-leave view
 - Manual correction requires a reason and is logged
 - Leave request, recommendation, approval and balance
+- One kind of leave, 12 days per calendar year for everyone (the owner can change the number); unused days are not carried over
+- Weekly offs and holidays are not counted. Waiting requests count against the balance, and nobody can go over it
+- Leave can be applied for up to 7 days back; each year needs its own request
+- The manager recommends; only the owner approves or rejects (rejecting needs a reason), with or without a recommendation
+- Staff can cancel a waiting request, or an approved one that has not started; the owner can cancel any
 
 ### 3.7 Owner dashboard
 - Switch between one branch and all branches
@@ -155,6 +162,13 @@ Owner accounting follows the owner's own method and will be defined later.
 - Charts: revenue and expense over time, earnings by service, branch ranking
 - Renewal reminder list
 - The owner can record an expense with branch, amount and purpose (details with owner accounting)
+- Only the owner sees the dashboard
+- A ticket's revenue (charge minus service cost) and service amount count on the day the ticket is created, and are marked while money is due. Cancelled and rejected tickets are taken out, so an earlier day can change
+- Revenue = ticket revenue + day book income (counter sales in full, one third of money transfer charges, hand cash charges)
+- Collected = ticket money (minus refunds) + counter sales + charges. The amount a customer transfers or recharges is left out
+- Overdue files and dues are all that stand now; cash mismatches cover the last 30 days
+- An owner expense does not reduce a drawer; it only reduces net, and can be for one branch or general. Salaries are not taken from net for now
+- Renewal reminders show from 30 days before the due date, counted from delivery
 
 ## 4. Security and privacy
 

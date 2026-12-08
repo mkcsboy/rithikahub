@@ -22,6 +22,9 @@ export default async function Attendance({ searchParams }: { searchParams: Promi
         <div>{t.checkedOutAt}: {mine?.check_out ? clock(mine.check_out) : '—'}</div>
       </div>
       <p className="muted">{t.scanToMark}</p>
+      {me.role !== 'staff' && <p><Link href="/attendance/day">{t.attendanceDay}</Link></p>}
+      <p><Link href="/attendance/leave">{t.leave}</Link></p>
+      <p><Link href="/attendance/holidays">{t.holidays}</Link></p>
       {!!branches?.length && (
         <>
           <h2>{t.shopScreen}</h2>

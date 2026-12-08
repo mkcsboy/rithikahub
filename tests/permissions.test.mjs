@@ -592,3 +592,164 @@ test('attendance: fresh code, near the shop, own phone, one in and one out', asy
   await reset(MANAGER, STAFF);
   await assert.rejects(mark(STAFF, 'in', { from: phone('new') }), /already checked in/);
 });
+
+// ---- Step 4b: daily view and corrections ----
+test('attendance day: late, present, absent, weekly off, holiday; corrections are logged', async () => {
+  await db.query('delete from public.attendance');
+  const day = (await db.query(`select (public.today() - 10)::text d, extract(dow from public.today() - 10)::int w`)).rows[0];
+  await db.query(`update public.staff_details set shift_start = '09:30' where profile_id in ($1, $2, $3)`,
+    [MANAGER, STAFF, COLLEAGUE]);
+  const came = (user, time) => db.query(
+    `insert into public.attendance (profile_id, work_date, branch_id, check_in)
+     values ($1, $2, $3, ($2::date + $4::time) at time zone 'Asia/Kolkata')`, [user, day.d, A, time]);
+  const states = async (user = MANAGER) => Object.fromEntries(
+    (await as(user, 'select * from public.attendance_day($1, $2)', [A, day.d])).filter((r) => r.profile_id !== NEW).map((r) => [r.profile_id, r.state]));
+
+  await came(STAFF, '09:40:59');   // within the 10 minutes
+  await came(COLLEAGUE, '09:41');  // one minute past
+  assert.deepEqual(await states(), { [MANAGER]: 'absent', [STAFF]: 'present', [COLLEAGUE]: 'late' });
+  assert.deepEqual(await states(STAFF), {}); // staff do not get the branch view
+
+  await as(OWNER, 'select public.set_weekly_off($1, $2::smallint)', [MANAGER, day.w]);
+  await denied(as(MANAGER, 'select public.set_weekly_off($1, $2::smallint)', [STAFF, 1]));
+  assert.equal((await states())[MANAGER], 'weekly_off');
+  await denied(as(MANAGER, `insert into public.holidays values ($1, 'x')`, [day.d]));
+  await as(OWNER, `insert into public.holidays values ($1, 'Festival')`, [day.d]);
+  assert.deepEqual(await states(), { [MANAGER]: 'holiday', [STAFF]: 'present', [COLLEAGUE]: 'late' });
+
+  const correct = (user, target, { from = '09:30', to = '18:00', why = 'phone was dead', branch = A } = {}) =>
+    as(user, 'select public.correct_attendance($1, $2, $3, $4, $5, $6)', [target, branch, day.d, from, to, why]);
+  await denied(correct(STAFF, STAFF));
+  await denied(correct(MANAGER, MANAGER));
+  await denied(correct(MANAGER, OTHER, { branch: B }));
+  await denied(correct(MANAGER, OTHER));
+  await assert.rejects(correct(MANAGER, COLLEAGUE, { why: ' ' }), /reason/);
+  await assert.rejects(correct(MANAGER, COLLEAGUE, { to: '08:00' }), /before check-in/);
+  await correct(MANAGER, COLLEAGUE);
+  assert.equal((await states())[COLLEAGUE], 'present');
+  await correct(OWNER, MANAGER, { to: null });
+  const log = await as(MANAGER, 'select * from public.correction_list($1, $2)', [A, day.d]);
+  assert.equal(log.length, 2);
+  assert.ok(log[1].old_check_in && !log[0].old_check_in);
+  for (const user of [MANAGER, OWNER]) {
+    await denied(as(user, 'update public.attendance set check_in = now()'));
+    await denied(as(user, 'delete from public.attendance_corrections'));
+  }
+});
+
+// ---- Step 4c: leave ----
+test('leave: apply, recommend, approve, balance, and it shows on the daily view', async () => {
+  await db.query('delete from public.attendance_corrections');
+  await db.query('delete from public.attendance');
+  await db.query('delete from public.holidays');
+  await db.query('update public.staff_details set weekly_off = null');
+  // a Monday well ahead, kept inside one year
+  const start = (await db.query(`
+    select (date_trunc('week', make_date(extract(year from public.today())::int + 1, 3, 1)))::text::date::text d`)).rows[0].d;
+  const at = async (n) => (await db.query('select ($1::date + $2::int)::text d', [start, n])).rows[0].d;
+  const apply = async (user, from, to, why = 'family function') =>
+    as(user, 'select public.apply_leave($1, $2, $3)', [await at(from), await at(to), why]);
+  const list = (user) => as(user, 'select * from public.leave_list()');
+
+  await db.query(`insert into public.holidays values ($1, 'H')`, [await at(1)]);
+  await as(OWNER, 'select public.set_weekly_off($1, 3::smallint)', [STAFF]); // Wednesday
+  await denied(apply(OWNER, 0, 0));
+  await assert.rejects(apply(STAFF, 2, 2), /holidays or weekly offs/);
+  await assert.rejects(apply(STAFF, 0, 3, ' '), /reason/);
+  await assert.rejects(as(STAFF, `select public.apply_leave(public.today() - 8, public.today() - 8, 'x')`), /7 days back|each year/);
+  await apply(STAFF, 0, 3); // Monday to Thursday: holiday and weekly off not counted
+  const [request] = await list(STAFF);
+  assert.equal(request.days, 2);
+  await assert.rejects(apply(STAFF, 3, 4), /already have leave/);
+  await assert.rejects(apply(STAFF, 7, 20), /not enough leave/);
+  assert.equal((await list(COLLEAGUE)).length, 0);
+  assert.equal((await list(MANAGER)).length, 1);
+  assert.equal((await list(OTHER)).length, 0);
+
+  const recommend = (user) => as(user, `select public.recommend_leave($1, true, 'ok')`, [request.id]);
+  const decide = (user, yes, note = null) => as(user, 'select public.decide_leave($1, $2, $3)', [request.id, yes, note]);
+  for (const user of [STAFF, COLLEAGUE, OWNER]) await denied(recommend(user));
+  await recommend(MANAGER);
+  await denied(decide(MANAGER, true));
+  await assert.rejects(decide(OWNER, false), /reason/);
+  await decide(OWNER, true);
+  await assert.rejects(decide(OWNER, true), /already decided/);
+
+  const year = start.slice(0, 4);
+  const view = await as(MANAGER, 'select * from public.attendance_day($1, $2)', [A, await at(0)]);
+  assert.equal(view.find((r) => r.profile_id === STAFF).state, 'on_leave', year);
+  await apply(MANAGER, 7, 7);
+  const own = (await list(MANAGER)).find((l) => l.profile_id === MANAGER);
+  await denied(as(MANAGER, `select public.recommend_leave($1, true, '')`, [own.id]));
+
+  await denied(as(COLLEAGUE, 'select public.cancel_leave($1)', [request.id]));
+  await as(STAFF, 'select public.cancel_leave($1)', [request.id]); // approved but not started
+  assert.equal((await list(STAFF))[0].status, 'cancelled');
+  assert.deepEqual((await as(STAFF, 'select * from public.my_leave_balance()'))[0],
+    { allowed: 12, approved: 0, pending: 0 });
+  await unchanged(MANAGER, 'update public.leave_settings set days_per_year = 30');
+  await as(OWNER, 'update public.leave_settings set days_per_year = 15');
+  for (const user of [STAFF, OWNER]) await denied(as(user, 'select * from public.leave_requests'));
+});
+
+// ---- Step 5a: owner dashboard ----
+test('dashboard: owner only; the day totals match a hand calculation', async () => {
+  const board = async () => (await as(OWNER, 'select * from public.dashboard()')).find((r) => r.branch_id === A);
+  const keys = ['collected_paise', 'service_paise', 'revenue_paise', 'unreceived_paise', 'expense_paise',
+                'overdue', 'dues', 'due_paise'];
+  const before = await board();
+  const added = async () => {
+    const now = await board();
+    return keys.map((k) => (Number(now[k]) - Number(before[k])) / (k === 'overdue' || k === 'dues' ? 1 : 100));
+  };
+  const { id: xerox } = (await db.query(`select id from public.services where name = 'Xerox'`)).rows[0];
+
+  await addEntry(STAFF, A, 'sale', 10, { service: xerox, mode: 'qr' });
+  await addEntry(STAFF, A, 'money_transfer', 5500, { charge: 60 });
+  await addEntry(STAFF, A, 'aeps_cash', 100, { charge: 10 });
+  await addEntry(STAFF, A, 'recharge', 200);
+  await addEntry(STAFF, A, 'expense', 50, { note: 'tea' });
+  await addEntry(STAFF, A, 'top_up', 500);
+  await newTicket(STAFF, { paid: 500 });                        // charged 500, cost 350
+  const part = await newTicket(STAFF, { paid: 100 });           // still owes 400
+  const rejected = await newTicket(STAFF, { paid: 200 });
+  await status(STAFF, rejected, 'rejected', 'wrong documents'); // taken out
+  await refund(MANAGER, rejected, 150);
+  // collected 10 + 60 + 10 + 500 + 100 + 200 - 150; income 10 + 20 + 10; ticket revenue 150 + 150
+  assert.deepEqual(await added(), [730, 700, 340, 150, 50, 0, 1, 400]);
+
+  await db.query('update public.tickets set due_date = public.today() - 1 where id = $1', [part]);
+  assert.equal((await added())[5], 1);
+  for (const user of [STAFF, MANAGER]) {
+    assert.equal((await as(user, 'select * from public.dashboard()')).length, 0);
+  }
+  await denied(as(null, 'select * from public.dashboard()'));
+});
+
+// ---- Step 5b: owner expenses ----
+test('owner expenses: owner only, never edited, drawer untouched, cancelled with a reason', async () => {
+  const add = (user, branch = A, daysAgo = 0, purpose = 'rent') => as(user,
+    `insert into public.owner_expenses (branch_id, business_date, amount_paise, purpose)
+     values ($1, public.today() - $2::int, 500000, $3)`, [branch, daysAgo, purpose]);
+  const before = await drawer();
+  await add(OWNER);
+  await add(OWNER, null, 40); // general, an older day
+  assert.equal(await drawer(), before);
+  await denied(add(OWNER, A, -1));
+  await assert.rejects(add(OWNER, A, 0, ' '), /check constraint/);
+  for (const user of [STAFF, MANAGER]) {
+    await denied(add(user));
+    assert.equal(await count(user, 'public.owner_expenses'), 0);
+  }
+  await denied(as(null, 'select * from public.owner_expenses'));
+  await denied(as(OWNER, 'update public.owner_expenses set amount_paise = 1'));
+  await denied(as(OWNER, 'delete from public.owner_expenses'));
+
+  const [{ id: expense }] = await as(OWNER, 'select id from public.owner_expenses order by id');
+  const cancel = (user, why) => as(user, 'select public.cancel_owner_expense($1, $2)', [expense, why]);
+  await denied(cancel(MANAGER, 'x'));
+  await assert.rejects(cancel(OWNER, ' '), /reason/);
+  await cancel(OWNER, 'typed twice');
+  const [row] = await as(OWNER, 'select * from public.owner_expenses where id = $1', [expense]);
+  assert.deepEqual([row.cancelled_by, row.cancel_reason], [OWNER, 'typed twice']);
+});
