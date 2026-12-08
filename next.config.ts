@@ -1,8 +1,8 @@
 import type { NextConfig } from 'next';
 
 const config: NextConfig = {
-  // staff photos are uploaded through a server action (bucket limit is 2 MB)
-  experimental: { serverActions: { bodySizeLimit: '3mb' } },
+  // files are uploaded through server actions (largest bucket limit is 8 MB)
+  experimental: { serverActions: { bodySizeLimit: '9mb' } },
 };
 
 export default config;

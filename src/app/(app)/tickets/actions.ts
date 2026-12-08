@@ -2,7 +2,9 @@
 
 import { redirect } from 'next/navigation';
 import { done, optional, paise, text } from '@/lib/form';
+import { t } from '@/lib/messages';
 import { requireUser } from '@/lib/session';
+import { FILE_TYPES } from '@/lib/tickets';
 
 const page = (form: FormData) => `/tickets/${text(form, 'ticket')}`;
 const money = (form: FormData, key: string) => paise(optional(form, key)) ?? 0;
@@ -63,4 +65,33 @@ export async function refundTicket(form: FormData) {
 
 export async function cancelMoney(form: FormData) {
   await call(form, 'cancel_entry', { entry: Number(text(form, 'id')), reason: text(form, 'reason') });
+}
+
+export async function recordConsent(form: FormData) {
+  await call(form, 'record_consent', { ticket: text(form, 'ticket') });
+}
+
+export async function uploadFile(form: FormData) {
+  const { db } = await requireUser();
+  const ticket = text(form, 'ticket');
+  const file = form.get('file') as File;
+  const type = FILE_TYPES[file.type];
+  if (!type) done(page(form), { message: t.wrongFileType });
+  const path = `${ticket}/${crypto.randomUUID()}.${type}`;
+  // Row rules refuse the upload without consent or from another branch.
+  const upload = await db.storage.from('ticket-documents').upload(path, file, { contentType: file.type });
+  if (upload.error) done(page(form), upload.error);
+  const document = optional(form, 'document');
+  const { error } = await db.rpc('add_ticket_file', {
+    ticket, document: document && Number(document), file_path: path,
+  });
+  done(page(form), error);
+}
+
+export async function removeFile(form: FormData) {
+  await call(form, 'remove_file', { file: Number(text(form, 'id')), reason: text(form, 'reason') });
+}
+
+export async function shareLink(form: FormData) {
+  await call(form, 'share_ticket', { ticket: text(form, 'ticket'), fresh: text(form, 'fresh') === 'true' });
 }

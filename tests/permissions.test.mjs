@@ -451,3 +451,144 @@ test('follow-up lists: overdue, stuck at office, dues', async () => {
                   where id = $1`, [ticket]);
   assert.deepEqual([await numbers('overdue'), await numbers('stuck'), await numbers('missing')], [1, 1, 1]);
 });
+
+// ---- Step 3b: document copies ----
+test('document copies: consent first, own branch only, every view logged', async () => {
+  const ticket = await newTicket(STAFF, { phone: '9000000003' });
+  const [doc] = await as(STAFF, 'select id from public.ticket_documents where ticket_id = $1 order by id', [ticket]);
+  const path = `${ticket}/a.jpg`;
+  const upload = (user, name) => as(user, `insert into storage.objects values ('ticket-documents', $1)`, [name]);
+  const add = (user, name, document = doc.id) =>
+    as(user, 'select public.add_ticket_file($1, $2, $3)', [ticket, document, name]);
+
+  await denied(upload(STAFF, path));
+  await assert.rejects(add(STAFF, path), /consent/);
+  await denied(as(OTHER, 'select public.record_consent($1)', [ticket]));
+  await as(STAFF, 'select public.record_consent($1)', [ticket]);
+  await denied(upload(OTHER, path));
+  await upload(STAFF, path);
+  await denied(add(STAFF, `${A}/a.jpg`));
+  await add(STAFF, path);
+  assert.equal(Number((await one(STAFF, ticket)).missing_documents), 1);
+
+  // the bucket and the file tables cannot be read around the log
+  for (const user of [STAFF, MANAGER, OWNER]) {
+    assert.equal((await as(user, `select * from storage.objects where bucket_id = 'ticket-documents'`)).length, 0);
+    await denied(as(user, 'select * from public.ticket_files'));
+    await denied(as(user, 'select * from public.file_views'));
+  }
+  const [file] = await as(COLLEAGUE, 'select * from public.file_list($1)', [ticket]);
+  assert.equal((await as(OTHER, 'select * from public.file_list($1)', [ticket])).length, 0);
+  await denied(as(OTHER, 'select public.open_file($1)', [file.id]));
+  assert.equal((await as(COLLEAGUE, 'select public.open_file($1) p', [file.id]))[0].p, path);
+  const log = await as(MANAGER, 'select * from public.file_view_log($1)', [ticket]);
+  assert.deepEqual(log.map((v) => v.viewed_by_name), ['staff 04']);
+  assert.equal((await as(STAFF, 'select * from public.file_view_log($1)', [ticket])).length, 0);
+
+  const remove = (user, why = 'wrong photo') => as(user, 'select public.remove_file($1, $2)', [file.id, why]);
+  await denied(remove(COLLEAGUE)); // not the uploader
+  await assert.rejects(remove(STAFF, ' '), /reason/);
+  await remove(STAFF);
+  assert.equal((await as(STAFF, 'select * from public.file_list($1)', [ticket])).length, 0);
+  await denied(as(STAFF, 'select public.open_file($1)', [file.id]));
+});
+
+// ---- Step 3c: customer tracking link ----
+// The server (service_role) builds the customer's page.
+async function server(sql, params = []) {
+  await db.exec('set role service_role');
+  try { return (await db.query(sql, params)).rows; } finally { await db.exec('reset role'); }
+}
+
+test('tracking link: private, expiring, shows no names or files, customer can send copies', async () => {
+  const ticket = await newTicket(STAFF, { phone: '9000000004', paid: 100 });
+  const share = (user, fresh = false) => as(user, 'select public.share_ticket($1, $2) t', [ticket, fresh]);
+  await denied(share(OTHER));
+  const link = (await share(STAFF))[0].t;
+  assert.match(link, /^[0-9a-f]{32}$/);
+  assert.equal((await share(COLLEAGUE))[0].t, link);
+  assert.equal((await as(OTHER, 'select public.current_link($1) t', [ticket]))[0].t, null);
+
+  // neither visitors nor signed-in users can use the customer functions or read the links
+  for (const user of [null, STAFF, OWNER]) {
+    await denied(as(user, 'select public.track_ticket($1)', [link]));
+    await denied(as(user, 'select public.track_consent($1)', [link]));
+    await denied(as(user, 'select public.track_add_file($1, null, $2)', [link, `${ticket}/x.jpg`]));
+    await denied(as(user, 'select * from public.ticket_links'));
+  }
+
+  const view = async (token = link) => (await server('select public.track_ticket($1) v', [token]))[0].v;
+  let seen = await view();
+  assert.deepEqual(Object.keys(seen).sort(),
+    ['balance_paise', 'branch', 'consented', 'documents', 'due_date', 'number', 'service', 'status', 'timeline']);
+  assert.equal(Number(seen.balance_paise), rupee(400));
+  assert.equal(seen.documents.length, 2);
+  assert.equal(await view('0'.repeat(32)), null);
+
+  const doc = seen.documents[0].id;
+  const send = (path = `${ticket}/c.jpg`) => server('select public.track_add_file($1, $2, $3)', [link, doc, path]);
+  await denied(send()); // no consent yet
+  await server('select public.track_consent($1)', [link]);
+  await server('select public.track_consent($1)', [link]);
+  await denied(send(`${A}/c.jpg`));
+  await send();
+  seen = await view();
+  assert.deepEqual(seen.documents.map((d) => d.sent), [true, false]); // staff still mark it received
+  const history = await as(STAFF, 'select * from public.ticket_history($1)', [ticket]);
+  assert.equal(history.filter((h) => h.created_by_name === null).length, 2);
+  assert.equal((await as(STAFF, 'select * from public.file_list($1)', [ticket])).length, 1);
+
+  for (let i = 0; i < 9; i += 1) await send(`${ticket}/${i}.jpg`);
+  await assert.rejects(send(`${ticket}/more.jpg`), /too many/);
+
+  const next = (await share(STAFF, true))[0].t;
+  assert.notEqual(next, link);
+  assert.equal(await view(link), null);
+  await db.query('update public.ticket_links set expires_at = now() where ticket_id = $1', [ticket]);
+  assert.equal(await view(next), null);
+});
+
+// ---- Step 4a: attendance ----
+test('attendance: fresh code, near the shop, own phone, one in and one out', async () => {
+  await db.query('update public.branches set latitude = 13.0100, longitude = 80.1500 where id = $1', [A]);
+  const codeNow = async () => (await as(MANAGER, 'select public.branch_code($1) c', [A]))[0].c;
+  await denied(as(STAFF, 'select public.branch_code($1)', [A]));
+  await denied(as(OTHER, 'select public.branch_code($1)', [A]));
+  for (const user of [STAFF, OWNER]) {
+    await denied(as(user, 'select * from public.branch_secrets'));
+    await denied(as(user, 'select * from public.registered_phones'));
+    await denied(as(user, 'insert into public.attendance (profile_id, branch_id, check_in_distance_m) values ($1, $2, 0)', [user, A]));
+    await denied(as(user, `select public.code_for('x', 1)`));
+  }
+
+  const phone = (n) => `phone-${n}-${'x'.repeat(30)}`;
+  const mark = async (user, way, { code, from = phone(user.slice(-1)), lat = 13.0101, lng = 80.1500 } = {}) =>
+    as(user, 'select public.mark_attendance($1, $2, $3, $4, $5, $6)', [A, code ?? await codeNow(), way, from, lat, lng]);
+
+  await codeNow(); // creates the secret
+  const stale = (await db.query(`select public.code_for(secret, floor(extract(epoch from now()) / 30)::bigint - 3) c
+                                from public.branch_secrets where branch_id = $1`, [A])).rows[0].c;
+  await assert.rejects(mark(STAFF, 'in', { code: stale }), /code is old/);
+  await assert.rejects(mark(STAFF, 'in', { lat: 13.0120 }), /metres from the shop/); // about 220 m away
+  await assert.rejects(mark(STAFF, 'out'), /no open check-in/);
+  await denied(mark(OTHER, 'in'));
+  await mark(STAFF, 'in');
+  await assert.rejects(mark(STAFF, 'in'), /already checked in/);
+  await assert.rejects(mark(STAFF, 'out', { from: phone('new') }), /registered phone/);
+  await assert.rejects(mark(COLLEAGUE, 'in', { from: phone(STAFF.slice(-1)) }), /someone else/);
+  await mark(STAFF, 'out');
+  await assert.rejects(mark(STAFF, 'out'), /no open check-in/);
+  await mark(COLLEAGUE, 'in');
+
+  assert.equal(await count(STAFF, 'public.attendance'), 1);
+  assert.equal(await count(MANAGER, 'public.attendance'), 2);
+  assert.equal(await count(OWNER, 'public.attendance'), 2);
+  assert.equal(await count(OTHER, 'public.attendance'), 0);
+
+  const reset = (user, target) => as(user, 'select public.reset_phone($1)', [target]);
+  await denied(reset(STAFF, STAFF));
+  await denied(reset(MANAGER, MANAGER));
+  await denied(reset(MANAGER, OTHER));
+  await reset(MANAGER, STAFF);
+  await assert.rejects(mark(STAFF, 'in', { from: phone('new') }), /already checked in/);
+});

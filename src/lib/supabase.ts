@@ -23,7 +23,8 @@ export async function server() {
   );
 }
 
-// Bypasses Row Level Security. Use only for login management, after checking the caller.
+// Bypasses Row Level Security. Use only for login management, document links
+// and the customer tracking page, after checking the caller or their link.
 export function admin() {
   return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
     auth: { persistSession: false, autoRefreshToken: false },

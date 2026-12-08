@@ -14,6 +14,12 @@ export const due = (ticket: Ticket) =>
 export const day = (date: string) =>
   new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeZone: 'Asia/Kolkata' }).format(new Date(date));
 
+// what a document copy may be (the bucket allows the same)
+export const FILE_TYPES: Record<string, string> = {
+  'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf',
+};
+export const FILE_ACCEPT = Object.keys(FILE_TYPES).join(',');
+
 export function PayMode() {
   return (
     <label>

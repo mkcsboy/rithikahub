@@ -100,3 +100,10 @@ export async function addSalary(form: FormData) {
   });
   done(`/staff/${target}`, error);
 }
+
+export async function resetPhone(form: FormData) {
+  const { db } = await requireUser();
+  const target = text(form, 'id');
+  const { error } = await db.rpc('reset_phone', { target });
+  done(`/staff/${target}`, error);
+}

@@ -5,13 +5,15 @@ import { t } from '@/lib/messages';
 import { requireUser } from '@/lib/session';
 import { day, due, PayMode, type Status, type Ticket } from '@/lib/tickets';
 import { Field, Flash } from '@/lib/ui';
+import { Copies } from './copies';
+import { Share } from './share';
 import { addNote, cancelMoney, payTicket, refundTicket, setDocument, setStatus, takeTicket } from '../actions';
 
 type Money = {
   id: number; kind: 'ticket_payment' | 'refund'; amount_paise: number; pay_mode: 'cash' | 'qr'; note: string | null;
   created_at: string; created_by_name: string; cancelled_at: string | null; cancel_reason: string | null;
 };
-type Event = { id: number; status: Status | null; note: string | null; created_at: string; created_by_name: string };
+type Event = { id: number; status: Status | null; note: string | null; created_at: string; created_by_name: string | null };
 
 export default async function TicketPage({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<Notice>;
@@ -23,10 +25,11 @@ export default async function TicketPage({ params, searchParams }: {
   const ticket = (data as Ticket[] | null)?.[0];
   if (!ticket) notFound();
 
-  const [{ data: documents }, { data: money }, { data: history }] = await Promise.all([
+  const [{ data: documents }, { data: money }, { data: history }, { data: consent }] = await Promise.all([
     db.from('ticket_documents').select('id, name, received_at').eq('ticket_id', id).order('id'),
     db.rpc('ticket_money', { ticket: id }),
     db.rpc('ticket_history', { ticket: id }),
+    db.from('tickets').select('consent_at').eq('id', id).single(),
   ]);
   const closed = ticket.status === 'cancelled' || ticket.status === 'rejected';
   const when = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' });
@@ -60,6 +63,8 @@ export default async function TicketPage({ params, searchParams }: {
       {due(ticket) > 0 && <p className="warn">{t.notFullyReceived}</p>}
       {ticket.charged_paise < ticket.cost_paise && <p className="warn">{t.belowCost}</p>}
 
+      <Share db={db} ticket={ticket} />
+
       <h2>{t.changeStatus}</h2>
       <form action={setStatus} className="card" key={ticket.status}>
         {hidden}
@@ -91,6 +96,9 @@ export default async function TicketPage({ params, searchParams }: {
           </div>
         </>
       )}
+
+      <Copies db={db} ticket={id} consented={!!consent?.consent_at} documents={documents ?? []}
+        canSeeViews={me.role !== 'staff'} />
 
       <h2>{t.payments}</h2>
       {!closed && due(ticket) > 0 && (
@@ -144,7 +152,7 @@ export default async function TicketPage({ params, searchParams }: {
       <ul className="muted">
         {(history as Event[] | null)?.map((e) => (
           <li key={e.id}>
-            {when.format(new Date(e.created_at))}, {e.created_by_name}:{' '}
+            {when.format(new Date(e.created_at))}, {e.created_by_name ?? t.theCustomer}:{' '}
             {[e.status && t.statuses[e.status], e.note].filter(Boolean).join(' · ')}
           </li>
         ))}

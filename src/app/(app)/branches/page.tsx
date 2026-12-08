@@ -1,4 +1,5 @@
-import { done, text, type Notice } from '@/lib/form';
+import { done, optional, text, type Notice } from '@/lib/form';
+import { LocationButton } from '@/lib/location';
 import { t } from '@/lib/messages';
 import { requireUser } from '@/lib/session';
 import { Field, Flash } from '@/lib/ui';
@@ -15,6 +16,16 @@ async function saveBranch(form: FormData) {
   done('/branches', error ?? (data?.length ? null : { message: t.notAllowed }));
 }
 
+async function saveLocation(form: FormData) {
+  'use server';
+  const { db } = await requireUser();
+  if (!optional(form, 'lat')) done('/branches', { message: t.locationFailed });
+  const { data, error } = await db.from('branches')
+    .update({ latitude: Number(text(form, 'lat')), longitude: Number(text(form, 'lng')), radius_m: Number(text(form, 'radius')) })
+    .eq('id', text(form, 'id')).select('id');
+  done('/branches', error ?? (data?.length ? null : { message: t.notAllowed }));
+}
+
 async function toggleBranch(form: FormData) {
   'use server';
   const { db } = await requireUser();
@@ -25,7 +36,7 @@ async function toggleBranch(form: FormData) {
 
 export default async function Branches({ searchParams }: { searchParams: Promise<Notice> }) {
   const { db, me } = await requireUser();
-  const { data: branches } = await db.from('branches').select('id, name, code, is_active').order('name');
+  const { data: branches } = await db.from('branches').select('id, name, code, is_active, latitude, radius_m').order('name');
   const owner = me.role === 'owner';
   return (
     <>
@@ -42,6 +53,12 @@ export default async function Branches({ searchParams }: { searchParams: Promise
                 <Field label={t.name} name="name" defaultValue={b.name} required />
                 <Field label={t.code} name="code" defaultValue={b.code} required />
                 <button>{t.save}</button>
+              </form>
+              <form action={saveLocation}>
+                <input type="hidden" name="id" value={b.id} />
+                <p className="muted">{t.shopLocation}: {b.latitude === null ? t.locationMissing : t.locationSet}</p>
+                <Field label={t.radius} name="radius" type="number" min="20" max="1000" defaultValue={b.radius_m} required />
+                <LocationButton label={t.saveLocation} />
               </form>
               <form action={toggleBranch}>
                 <input type="hidden" name="id" value={b.id} />

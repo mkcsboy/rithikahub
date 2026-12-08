@@ -4,7 +4,7 @@ import { t } from '@/lib/messages';
 import { photoLinks } from '@/lib/photos';
 import { requireUser } from '@/lib/session';
 import { Field, Flash } from '@/lib/ui';
-import { addSalary, saveBasic, saveJob, setActive, uploadPhoto } from '../actions';
+import { addSalary, resetPhone, saveBasic, saveJob, setActive, uploadPhoto } from '../actions';
 import { JobFields } from '../job-fields';
 
 export default async function StaffProfile({ params, searchParams }: {
@@ -67,6 +67,13 @@ export default async function StaffProfile({ params, searchParams }: {
             <button>{t.upload}</button>
           </form>
         </>
+      )}
+
+      {(owner || (me.role === 'branch_manager' && canEdit && id !== me.id)) && (
+        <form action={resetPhone}>
+          <input type="hidden" name="id" value={id} />
+          <p><button className="plain">{t.resetPhone}</button></p>
+        </form>
       )}
 
       {owner && (

@@ -58,6 +58,8 @@ Business management web app for multi-branch service centres.
 ### 3.3 Tickets
 - Find or add a customer by mobile number, pick a service, tick off documents, upload photos, record consent and payment
 - Ticket number includes the branch code
+- Document copies (photo or PDF, up to 8 MB) are uploaded only after consent is recorded. A wrong copy is hidden, with a reason
+- The manager and owner see who opened each copy
 - Statuses: New, Documents pending, In progress, Submitted to office, Ready, Delivered, Cancelled, Rejected
 - Every status change records who and when
 - Follow-up list: overdue, missing documents, stuck at office (more than 7 days **[CONFIRM]**)
@@ -67,6 +69,7 @@ Business management web app for multi-branch service centres.
 ### 3.4 Customer tracking and WhatsApp
 - Tracking link shows status, timeline, pending documents and balance due
 - Link allows document upload. It is hard to guess, expires, and never displays uploaded documents
+- The link lasts 60 days **[CONFIRM]**; staff can replace it. A customer can send at most 10 files per ticket, which staff check before marking received
 - First version: a button opens a ready-typed WhatsApp message
 - Later: automatic sending through the WhatsApp Business API
 
@@ -135,6 +138,9 @@ Owner accounting follows the owner's own method and will be defined later.
 ### 3.6 Attendance and leave
 - Shop screen shows a branch QR code that changes every 30 seconds
 - Staff scan from their registered phone; location is checked
+- The shop screen is a device signed in as the manager or owner. A code stays valid for up to 60 seconds
+- The first phone a person uses becomes theirs; the manager or owner can reset it (logged)
+- The owner sets each shop's location and distance (default 100 m). One check-in and one check-out a day
 - Check-in and check-out use server time
 - Shift timings, grace period, weekly offs and holidays are configurable
 - Present, late, absent and on-leave view

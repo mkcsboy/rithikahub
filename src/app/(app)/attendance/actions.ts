@@ -1,0 +1,27 @@
+'use server';
+
+import { cookies } from 'next/headers';
+import { done, optional, text } from '@/lib/form';
+import { requireUser } from '@/lib/session';
+
+// A random mark kept on the phone, so one person's attendance comes from one phone.
+async function phoneToken() {
+  const store = await cookies();
+  const token = store.get('rh_phone')?.value ?? crypto.randomUUID();
+  store.set('rh_phone', token, {
+    httpOnly: true, sameSite: 'lax', path: '/', maxAge: 400 * 24 * 60 * 60,
+    secure: process.env.NODE_ENV === 'production',
+  });
+  return token;
+}
+
+export async function markAttendance(form: FormData) {
+  const { db } = await requireUser();
+  const branch = text(form, 'branch');
+  const code = text(form, 'code');
+  const number = (key: string) => (optional(form, key) === null ? null : Number(text(form, key)));
+  const { error } = await db.rpc('mark_attendance', {
+    branch, code, way: text(form, 'way'), phone: await phoneToken(), lat: number('lat'), lng: number('lng'),
+  });
+  done(error ? `/attendance/check?b=${encodeURIComponent(branch)}&c=${encodeURIComponent(code)}` : '/attendance', error);
+}
