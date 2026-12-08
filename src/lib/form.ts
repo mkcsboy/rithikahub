@@ -8,9 +8,10 @@ export const rupees = (value: number | null) => (value === null ? '' : (value / 
 
 // Return to a page with the result of a database call.
 export function done(path: string, error?: { code?: string; message: string } | null): never {
-  if (!error) redirect(`${path}?ok=1`);
+  const next = path.includes('?') ? '&' : '?';
+  if (!error) redirect(`${path}${next}ok=1`);
   const message = error.code === '42501' ? t.notAllowed : error.message;
-  redirect(`${path}?error=${encodeURIComponent(message)}`);
+  redirect(`${path}${next}error=${encodeURIComponent(message)}`);
 }
 
 export type Notice = { ok?: string; error?: string };

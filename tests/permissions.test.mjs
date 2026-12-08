@@ -196,6 +196,136 @@ test('staff photos follow the same rules', async () => {
   await denied(as(STAFF, `select public.set_staff_photo($1, $2)`, [STAFF, `${OTHER}/p.jpg`]));
 });
 
+// ---- Step 2: daily book, wallets, closing ----
+const rupee = (n) => Math.round(n * 100);
+const addEntry = (user, branch, kind, amount, { charge = 0, mode = 'cash', note = null, service = null, daysAgo = 0 } = {}) =>
+  as(user, `insert into public.entries (branch_id, business_date, kind, service_id, amount_paise, charge_paise, pay_mode, note)
+            values ($1, public.today() - $2::int, $3, $4, $5, $6, $7, $8)`,
+    [branch, daysAgo, kind, service, rupee(amount), rupee(charge), mode, note]);
+const summary = async (user, branch) =>
+  (await as(user, 'select * from public.day_summary($1, public.today())', [branch]))[0];
+const money = (row) => [Number(row.cash_paise) / 100, Number(row.qr_paise) / 100, Number(row.income_paise) / 100];
+const lastEntry = async () => (await db.query('select * from public.entries order by id desc limit 1')).rows[0];
+
+test('money transfer: amount and charge can each be cash or QR', async () => {
+  const cases = [
+    // amount mode, charge mode, [cash, qr, income]
+    ['cash', 'cash', [5560, 0, 20]],
+    ['cash', 'qr', [5500, 60, 20]],
+    ['qr', 'cash', [60, 5500, 20]],
+    ['qr', 'qr', [0, 5560, 20]],
+  ];
+  // a day long past, so the totals tests below are not affected
+  for (const [mode, chargeMode, expected] of cases) {
+    const [row] = await as(OWNER, `insert into public.entries
+        (branch_id, business_date, kind, amount_paise, charge_paise, pay_mode, charge_mode)
+        values ($1, public.today() - 30, 'money_transfer', 550000, 6000, $2, $3) returning *`, [A, mode, chargeMode]);
+    assert.deepEqual([row.cash_paise, row.qr_paise, row.income_paise].map((v) => Number(v) / 100), expected,
+      `${mode} + ${chargeMode}`);
+  }
+  await assert.rejects(as(OWNER, `insert into public.entries (branch_id, kind, amount_paise, charge_mode)
+      values ($1, 'recharge', 1, 'qr')`, [A]), /check constraint/);
+});
+
+test('each entry type moves cash, QR and income as agreed', async () => {
+  const { id: xerox } = (await db.query(`select id from public.services where name = 'Xerox'`)).rows[0];
+  const cases = [
+    // kind, amount, options, [cash, qr, income]
+    ['sale', 10, { service: xerox }, [10, 0, 10]],
+    ['sale', 10, { service: xerox, mode: 'qr' }, [0, 10, 10]],
+    ['money_transfer', 5500, { charge: 60 }, [5560, 0, 20]],
+    ['money_transfer', 1000, { charge: 50 }, [1050, 0, 16.67]],
+    ['aeps_cash', 100, { charge: 10 }, [-90, 0, 10]],
+    ['qr_cash', 100, { charge: 10, mode: 'qr' }, [-100, 10, 10]],
+    ['recharge', 200, {}, [200, 0, 0]],
+    ['expense', 50, { note: 'tea' }, [-50, 0, 0]],
+    ['top_up', 500, {}, [-500, 0, 0]],
+  ];
+  for (const [kind, amount, options, expected] of cases) {
+    await addEntry(STAFF, A, kind, amount, options);
+    assert.deepEqual(money(await lastEntry()), expected, `${kind} ${amount}`);
+  }
+});
+
+test('expected cash matches the hand calculation and ignores QR', async () => {
+  await db.query('update public.branches set opening_cash_paise = $1 where id = $2', [rupee(2000), A]);
+  // 10 + 5560 + 1050 - 90 - 100 + 200 - 50 - 500 = 6080, plus 2000 opening
+  const s = await summary(STAFF, A);
+  assert.equal(Number(s.expected_paise), rupee(8080));
+  assert.equal(Number(s.qr_paise), rupee(20));
+  assert.equal(Number(s.expense_paise), rupee(50));
+});
+
+test('entries: own branch only, no editing, no faking, expenses need a note', async () => {
+  await denied(addEntry(OTHER, A, 'recharge', 1));
+  assert.equal(await count(OTHER, 'public.entries'), 0);
+  assert.equal((await as(OTHER, 'select * from public.day_entries($1, public.today())', [A])).length, 0);
+  await addEntry(OWNER, B, 'recharge', 1);
+  for (const user of [STAFF, MANAGER, OWNER]) {
+    await denied(as(user, 'update public.entries set amount_paise = 1'));
+    await denied(as(user, 'delete from public.entries'));
+    await denied(as(user, `insert into public.entries (branch_id, kind, amount_paise, created_by)
+                           values ('${A}', 'recharge', 1, '${OWNER}')`));
+  }
+  await assert.rejects(addEntry(STAFF, A, 'expense', 5), /check constraint/);
+  await assert.rejects(addEntry(STAFF, A, 'sale', 5), /check constraint/);
+});
+
+test('late entries: staff up to yesterday, manager and owner older days, nobody the future', async () => {
+  await addEntry(STAFF, A, 'recharge', 1, { daysAgo: 1 });
+  await denied(addEntry(STAFF, A, 'recharge', 1, { daysAgo: 2 }));
+  await addEntry(MANAGER, A, 'recharge', 1, { daysAgo: 2 });
+  await denied(addEntry(OWNER, A, 'recharge', 1, { daysAgo: -1 }));
+});
+
+test('cancelling: anyone in the branch within 24 hours, then only manager or owner', async () => {
+  const add = async () => { await addEntry(STAFF, A, 'recharge', 7); return (await lastEntry()).id; };
+  const cancel = (user, entry, why = 'typed twice') => as(user, 'select public.cancel_entry($1, $2)', [entry, why]);
+  const fresh = await add();
+  await denied(cancel(OTHER, fresh));
+  await assert.rejects(cancel(COLLEAGUE, fresh, ' '), /reason/);
+  const before = Number((await summary(STAFF, A)).expected_paise);
+  await cancel(COLLEAGUE, fresh);
+  assert.equal(Number((await summary(STAFF, A)).expected_paise), before - rupee(7));
+  const old = await add();
+  await db.query(`update public.entries set created_at = now() - interval '25 hours' where id = $1`, [old]);
+  await denied(cancel(STAFF, old));
+  await cancel(MANAGER, old);
+  assert.equal((await db.query('select cancelled_by from public.entries where id = $1', [old])).rows[0].cancelled_by, MANAGER);
+});
+
+test('closing: expected is computed, a mismatch needs a note, manager verifies', async () => {
+  const expected = Number((await summary(STAFF, A)).expected_paise);
+  const close = (user, counted, note = null) =>
+    as(user, 'select public.close_day($1, public.today(), $2, $3)', [A, counted, note]);
+  await denied(close(OTHER, expected));
+  await assert.rejects(close(STAFF, expected - 100), /add a note/);
+  await close(STAFF, expected - 100, 'one rupee short');
+  const [row] = await as(STAFF, 'select * from public.day_closings order by id desc');
+  assert.equal(Number(row.expected_paise), expected);
+  await denied(as(STAFF, 'select public.verify_closing($1)', [row.id]));
+  await as(MANAGER, 'select public.verify_closing($1)', [row.id]);
+  await denied(as(STAFF, 'update public.day_closings set counted_paise = 0'));
+  // a late entry leaves the stored figure, so the screen can flag the difference
+  await addEntry(STAFF, A, 'recharge', 5);
+  assert.equal(Number((await summary(STAFF, A)).expected_paise), expected + rupee(5));
+});
+
+test('wallets: owner creates, branch people record balances, history stays', async () => {
+  const create = (user) => as(user, `insert into public.wallets (branch_id, name) values ($1, 'AEPS')`, [A]);
+  await denied(create(STAFF));
+  await denied(create(MANAGER));
+  await create(OWNER);
+  const [{ id: wallet }] = await as(STAFF, 'select id from public.wallets');
+  const read = (user) => as(user,
+    `insert into public.wallet_readings (wallet_id, moment, balance_paise) values ($1, 'start', 100)`, [wallet]);
+  await read(STAFF);
+  await read(MANAGER);
+  await denied(read(OTHER));
+  assert.equal(await count(OTHER, 'public.wallet_readings'), 0);
+  await denied(as(OWNER, 'delete from public.wallet_readings'));
+});
+
 test('a deactivated person loses all access and keeps their history', async () => {
   await as(OWNER, `select public.set_staff_active($1, false)`, [STAFF]);
   for (const t of ['profiles', 'branches', 'staff_details', 'staff_branches', 'services']) {
@@ -204,4 +334,120 @@ test('a deactivated person loses all access and keeps their history', async () =
   assert.equal((await as(STAFF, 'select * from public.branch_directory()')).length, 0);
   await denied(as(STAFF, `select public.update_basic_details($1,'x',null,null,null)`, [STAFF]));
   assert.equal(await count(OWNER, `public.profiles where id = '${STAFF}'`), 1);
+});
+
+// ---- Step 3a: tickets ----
+let SERVICE;
+const newTicket = async (user, { branch = A, phone = '9000000001', charged = 500, paid = 0, mode = 'cash' } = {}) =>
+  (await as(user, 'select public.create_ticket($1, $2, $3, $4, $5, $6, $7) id',
+    [branch, phone, 'Customer', SERVICE, rupee(charged), rupee(paid), mode]))[0].id;
+const one = async (user, ticket) => (await as(user, `select * from public.ticket_list('all', null, $1)`, [ticket]))[0];
+const status = (user, ticket, next, why = null) =>
+  as(user, 'select public.set_ticket_status($1, $2, $3)', [ticket, next, why]);
+const pay = (user, ticket, amount, mode = 'cash') =>
+  as(user, 'select public.pay_ticket($1, $2, $3)', [ticket, rupee(amount), mode]);
+const refund = (user, ticket, amount, why = 'rejected by office') =>
+  as(user, 'select public.refund_ticket($1, $2, $3, $4)', [ticket, rupee(amount), 'cash', why]);
+const cancelPayment = async (user, ticket) => {
+  const { id } = (await db.query(`select max(id) id from public.entries
+    where ticket_id = $1 and kind = 'ticket_payment' and cancelled_at is null`, [ticket])).rows[0];
+  return as(user, 'select public.cancel_entry($1, $2)', [id, 'mistake']);
+};
+const drawer = async () => Number((await summary(STAFF, A)).expected_paise) / 100;
+
+test('only the owner chooses which services need a ticket; those cannot be quick sales', async () => {
+  await db.query('update public.profiles set is_active = true'); // the test above deactivated someone
+  const [row] = await as(MANAGER, `insert into public.services (name, category, actual_cost_paise, required_documents, expected_days)
+    values ('Passport', 'Government', 35000, '{Photo,Address proof}', 7) returning id, needs_ticket`);
+  SERVICE = row.id;
+  assert.equal(row.needs_ticket, true);
+  await denied(as(MANAGER, `update public.services set needs_ticket = false where id = $1`, [SERVICE]));
+  await denied(as(MANAGER, `insert into public.services (name, category, needs_ticket) values ('Z', 'Counter', true)`));
+  await assert.rejects(addEntry(STAFF, A, 'sale', 5, { service: SERVICE }), /needs a ticket/);
+  await as(OWNER, `update public.services set needs_ticket = false where id = $1`, [SERVICE]);
+  await addEntry(STAFF, A, 'sale', 5, { service: SERVICE, daysAgo: 1 });
+  await assert.rejects(newTicket(STAFF), /needs a ticket/);
+  await as(OWNER, `update public.services set needs_ticket = true where id = $1`, [SERVICE]);
+});
+
+test('a ticket goes from New to Delivered only when fully paid; cash reaches the drawer', async () => {
+  const before = await drawer();
+  const ticket = await newTicket(STAFF, { paid: 200 });
+  let row = await one(STAFF, ticket);
+  assert.equal(row.number, 'AA-0001');
+  assert.deepEqual([row.status, Number(row.paid_paise), Number(row.cost_paise), Number(row.missing_documents)],
+    ['new', rupee(200), rupee(350), 2]);
+  assert.equal(await drawer(), before + 200);
+
+  await assert.rejects(status(STAFF, ticket, 'delivered'), /full amount/);
+  await assert.rejects(pay(STAFF, ticket, 301), /more than the amount due/);
+  await status(COLLEAGUE, ticket, 'in_progress');
+  await pay(COLLEAGUE, ticket, 300, 'qr');
+  assert.equal(await drawer(), before + 200); // QR stays out of the drawer
+  await status(STAFF, ticket, 'delivered');
+  await assert.rejects(cancelPayment(STAFF, ticket), /change the ticket status/);
+  await status(STAFF, ticket, 'ready');
+  await cancelPayment(STAFF, ticket);
+  row = await one(STAFF, ticket);
+  assert.equal(Number(row.paid_paise), rupee(200));
+});
+
+test('documents, notes and takeover are recorded', async () => {
+  const ticket = await newTicket(STAFF);
+  assert.equal((await one(STAFF, ticket)).number, 'AA-0002');
+  const docs = await as(COLLEAGUE, 'select id from public.ticket_documents where ticket_id = $1', [ticket]);
+  await as(COLLEAGUE, 'select public.set_document_received($1, true)', [docs[0].id]);
+  await as(COLLEAGUE, 'select public.take_ticket($1)', [ticket]);
+  await as(COLLEAGUE, `select public.add_ticket_note($1, 'Called customer')`, [ticket]);
+  const row = await one(STAFF, ticket);
+  assert.equal(Number(row.missing_documents), 1);
+  assert.equal(row.handled_by_name, 'staff 04');
+  assert.equal((await as(STAFF, 'select * from public.ticket_history($1)', [ticket])).length, 4);
+  assert.equal((await as(STAFF, `select public.find_customer('9000000001') n`))[0].n, 'Customer');
+});
+
+test('refunds: manager or owner, only on cancelled or rejected tickets, never more than paid', async () => {
+  const ticket = await newTicket(STAFF, { paid: 500 });
+  await assert.rejects(refund(MANAGER, ticket, 100), /cancelled or rejected/);
+  await assert.rejects(status(STAFF, ticket, 'rejected'), /reason/);
+  await status(STAFF, ticket, 'rejected', 'wrong documents');
+  await assert.rejects(pay(STAFF, ticket, 1), /closed/);
+  await denied(refund(STAFF, ticket, 100));
+  await assert.rejects(refund(MANAGER, ticket, 501), /more than the customer paid/);
+  const before = await drawer();
+  await refund(MANAGER, ticket, 400);
+  assert.equal(await drawer(), before - 400);
+  assert.equal(Number((await one(STAFF, ticket)).paid_paise), rupee(100));
+  await assert.rejects(cancelPayment(MANAGER, ticket), /cancel the refund first/);
+});
+
+test('another branch sees and changes nothing; nobody writes ticket tables directly', async () => {
+  const ticket = await newTicket(STAFF);
+  assert.equal(await one(OTHER, ticket), undefined);
+  for (const table of ['tickets', 'customers', 'ticket_documents', 'ticket_events']) {
+    assert.equal(await count(OTHER, `public.${table}`), 0);
+    await denied(as(null, `select * from public.${table}`));
+  }
+  assert.equal((await as(OTHER, 'select * from public.ticket_history($1)', [ticket])).length, 0);
+  assert.equal((await as(OTHER, 'select * from public.ticket_money($1)', [ticket])).length, 0);
+  await denied(newTicket(OTHER));
+  await denied(pay(OTHER, ticket, 1));
+  await denied(status(OTHER, ticket, 'ready'));
+  await denied(as(OTHER, 'select public.take_ticket($1)', [ticket]));
+  await denied(as(OWNER, 'update public.tickets set charged_paise = 0'));
+  await denied(as(STAFF, 'select public.my_ticket($1)', [ticket]));
+  await denied(as(STAFF, `insert into public.entries (branch_id, kind, amount_paise, ticket_id)
+                          values ($1, 'ticket_payment', 1, $2)`, [A, ticket]));
+  assert.ok(await one(OWNER, ticket));
+});
+
+test('follow-up lists: overdue, stuck at office, dues', async () => {
+  const ticket = await newTicket(STAFF, { phone: '9000000002' });
+  const numbers = async (view) =>
+    (await as(STAFF, 'select number from public.ticket_list($1, $2)', [view, '9000000002'])).length;
+  assert.deepEqual([await numbers('overdue'), await numbers('stuck'), await numbers('dues')], [0, 0, 1]);
+  await status(STAFF, ticket, 'submitted');
+  await db.query(`update public.tickets set due_date = public.today() - 1, status_since = now() - interval '8 days'
+                  where id = $1`, [ticket]);
+  assert.deepEqual([await numbers('overdue'), await numbers('stuck'), await numbers('missing')], [1, 1, 1]);
 });

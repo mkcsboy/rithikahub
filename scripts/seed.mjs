@@ -42,5 +42,10 @@ must(await db.from('services').insert(
     .map(([name, cost]) => ({ name, category: 'Government', actual_cost_paise: cost * 100, expected_days: 7 })),
 ));
 
+must(await db.from('services').insert(
+  ['Xerox', 'Print', 'Colour print', 'Lamination', 'Spiral binding', 'Scan', 'PVC card', 'Photo', 'DTP']
+    .map((name) => ({ name, category: 'Counter' })),
+));
+
 writeFileSync('test-logins.local.txt', `${logins.join('\n')}\n`);
 console.log('Done. Test logins are in test-logins.local.txt');

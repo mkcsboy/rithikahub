@@ -9,6 +9,9 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     <>
       <nav>
         <Link href="/">{t.home}</Link>
+        <Link href="/tickets">{t.tickets}</Link>
+        <Link href="/book">{t.dayBook}</Link>
+        <Link href="/closing">{t.closing}</Link>
         <Link href="/branches">{t.branches}</Link>
         <Link href="/staff">{t.staff}</Link>
         <Link href="/services">{t.services}</Link>

@@ -9,7 +9,9 @@ export async function saveService(form: FormData) {
   const id = text(form, 'id');
   const days = optional(form, 'expected_days');
   const months = optional(form, 'renewal_months');
+  const type = optional(form, 'needs_ticket'); // sent by the owner's form only
   const row = {
+    ...(type && { needs_ticket: type === 'true' }),
     name: text(form, 'name'),
     category: text(form, 'category'),
     actual_cost_paise: paise(optional(form, 'cost')),

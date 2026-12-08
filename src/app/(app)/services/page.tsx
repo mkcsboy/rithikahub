@@ -6,15 +6,26 @@ import { saveService, toggleService } from './actions';
 
 type Service = {
   id: string; name: string; category: string; actual_cost_paise: number | null; expected_days: number | null;
-  renewal_period_months: number | null; required_documents: string[]; is_active: boolean;
+  renewal_period_months: number | null; required_documents: string[]; is_active: boolean; needs_ticket: boolean;
 };
 
-function ServiceForm({ service }: { service?: Service }) {
+// Only the owner chooses between a quick sale and a ticket.
+function ServiceForm({ service, isOwner }: { service?: Service; isOwner: boolean }) {
   return (
     <form action={saveService}>
       <input type="hidden" name="id" value={service?.id ?? ''} />
       <Field label={t.name} name="name" defaultValue={service?.name} required />
       <Field label={t.category} name="category" defaultValue={service?.category} required />
+      {isOwner && (
+        <label>
+          {t.serviceType}
+          <select name="needs_ticket" required defaultValue={service ? String(service.needs_ticket) : ''}>
+            <option value="" disabled>{t.choose}</option>
+            <option value="false">{t.quickSale}</option>
+            <option value="true">{t.needsTicket}</option>
+          </select>
+        </label>
+      )}
       <Field label={t.cost} name="cost" type="number" min="0" step="0.01" defaultValue={rupees(service?.actual_cost_paise ?? null)} />
       <Field label={t.expectedDays} name="expected_days" type="number" min="0" defaultValue={service?.expected_days ?? ''} />
       <Field label={t.renewalMonths} name="renewal_months" type="number" min="1" defaultValue={service?.renewal_period_months ?? ''} />
@@ -41,7 +52,7 @@ export default async function Services({ searchParams }: { searchParams: Promise
       <Flash {...await searchParams} />
       {(data as Service[] | null)?.map((s) => (
         <div className="card" key={s.id}>
-          <strong>{s.name}</strong> <span className="muted">{s.category}{s.is_active ? '' : ` · ${t.disabled}`}</span>
+          <strong>{s.name}</strong> <span className="muted">{s.category} · {s.needs_ticket ? t.needsTicket : t.quickSale}{s.is_active ? '' : ` · ${t.disabled}`}</span>
           <div className="muted">
             {[s.actual_cost_paise !== null && `₹${rupees(s.actual_cost_paise)}`,
               s.expected_days !== null && `${s.expected_days} ${t.days}`,
@@ -50,7 +61,7 @@ export default async function Services({ searchParams }: { searchParams: Promise
           {canEdit && (
             <details>
               <summary>{t.edit}</summary>
-              <ServiceForm service={s} />
+              <ServiceForm service={s} isOwner={me.role === 'owner'} />
               {me.role === 'owner' && (
                 <form action={toggleService}>
                   <input type="hidden" name="id" value={s.id} />
@@ -73,7 +84,7 @@ export default async function Services({ searchParams }: { searchParams: Promise
       {canEdit && (
         <>
           <h2>{t.addService}</h2>
-          <div className="card"><ServiceForm /></div>
+          <div className="card"><ServiceForm isOwner={me.role === 'owner'} /></div>
         </>
       )}
     </>

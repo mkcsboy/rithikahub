@@ -53,13 +53,16 @@ Business management web app for multi-branch service centres.
 - Name, category, actual cost (what the company pays to do the service), required documents (optional), expected days, renewal period (optional)
 - A ticket keeps the cost that applied when it was created
 - Counter items (xerox, print, etc.) are in the same list under their own category, with cost and expected days optional **[CONFIRM]**
+- The owner marks each service as a quick sale or as needing a ticket. A ticket service cannot also be sold in the day book
 
 ### 3.3 Tickets
 - Find or add a customer by mobile number, pick a service, tick off documents, upload photos, record consent and payment
 - Ticket number includes the branch code
 - Statuses: New, Documents pending, In progress, Submitted to office, Ready, Delivered, Cancelled, Rejected
 - Every status change records who and when
-- Follow-up list: overdue, missing documents, stuck at office
+- Follow-up list: overdue, missing documents, stuck at office (more than 7 days **[CONFIRM]**)
+- A ticket cannot be marked Delivered while money is due
+- Cancelling or rejecting needs a reason
 
 ### 3.4 Customer tracking and WhatsApp
 - Tracking link shows status, timeline, pending documents and balance due
@@ -83,6 +86,9 @@ Owner accounting follows the owner's own method and will be defined later.
 - Revenue with a pending due is shown as not yet fully received
 - A charge below the actual cost is flagged
 - Pending dues list
+- Customer cash adds to counter cash; GPay/QR does not
+- The government fee is paid from a wallet, so it does not change counter cash
+- Refunds: only for cancelled or rejected tickets, by the manager or owner, with a reason
 
 **Counter sales (replaces the handwritten daily book)**
 - Each entry: item, amount, cash or GPay/QR. Entered as it happens or later
@@ -90,23 +96,23 @@ Owner accounting follows the owner's own method and will be defined later.
 - GPay/QR amounts count in sales totals (branch and owner dashboards) but not in counter cash
 
 **Money transfer** (example: 5500 + 60)
-- Cash received 5,560
+- The amount and the charge are each paid by cash or GPay/QR, in any combination
+- Only the cash parts count in the drawer: 5,560 if both are cash, 5,500 if the charge is by QR
 - Shop income = extra charge / 3 = 20; the portal's share is the other 40
-- The wallet goes down by the amount plus the portal's share (5,540)
-- Rounding when the charge does not divide by 3 **[CONFIRM]**
+- Rounding when the charge does not divide by 3: exact paise, so 50 / 3 = 16.67 **[CONFIRM]**
 
 **Hand cash** (cash given to a customer through AEPS or QR, example: 100 + 10)
 - Counter cash goes down by 100
 - The charge (10) is fully shop income. It adds to counter cash only if paid in cash
-- AEPS: the AEPS wallet goes up by 100. QR: the money arrives in the QR account, no wallet change
 
 **Recharge**
-- No commission. Cash received goes up and the wallet goes down by the same amount
+- No commission
 
 **Wallets**
 - The owner adds wallets per branch (money transfer, AEPS, government services and others)
-- Managers and staff keep the history up to date: top-ups, spending, returns
-- Balance and low-balance alert
+- Managers and staff type each wallet's balance at the start and at the end of the day. Sales do not change balances one by one
+- The day's change and a low-balance warning are shown
+- A top-up paid from counter cash is entered as cash going out
 
 **Expenses**
 - Staff or manager enter them directly; counter cash goes down at once; no approval
@@ -119,9 +125,12 @@ Owner accounting follows the owner's own method and will be defined later.
 - Hand to owner = counted cash - opening cash **[CONFIRM]**
 - The app records the amount handed over and who handed it
 
+- An entry added after closing changes the expected cash; the closing is flagged to be counted again
+
 **Corrections**
-- Within 24 hours of an entry, anyone in the branch can change it
-- After 24 hours, only the manager or owner can
+- Entries are not edited. A wrong one is cancelled with a reason and entered again
+- Within 24 hours of an entry, anyone in the branch can cancel it; after that only the manager or owner
+- Staff can add entries for today and yesterday; older days need the manager or owner **[CONFIRM]**
 
 ### 3.6 Attendance and leave
 - Shop screen shows a branch QR code that changes every 30 seconds
@@ -200,5 +209,4 @@ For testing, use any dummy cost, an empty checklist and 7 expected days.
 1. How many branches and staff?
 2. Which branches have a manager?
 3. How close to the shop must staff be to check in? (suggested: 100 m)
-4. Are refunds allowed, and who approves them?
-5. How does the owner's own accounting work?
+4. How does the owner's own accounting work?
