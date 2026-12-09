@@ -1,5 +1,6 @@
 import Link from '@/lib/link';
-import { rs, today, Totals } from '@/lib/day';
+import { Columns, Donut, IncomeChart, Spark } from '@/lib/chart';
+import { rs, today } from '@/lib/day';
 import { t } from '@/lib/messages';
 import { requireUser } from '@/lib/session';
 import { day } from '@/lib/tickets';
@@ -18,14 +19,26 @@ type Wallet = {
   wallet_readings: { balance_paise: number }[];
 };
 type Attendance = { profile_id: string; full_name: string; state: keyof typeof t.states };
+type Report = { day: string; branch_id: string | null; source: string | null; revenue: number; expense: number };
+type Query = { branch?: string; days?: string };
 
-export default async function Dashboard({ searchParams }: { searchParams: Promise<{ branch?: string }> }) {
+const sum = (rows: Report[], key: 'revenue' | 'expense') => rows.reduce((total, r) => total + r[key], 0);
+const percent = (now: number, before: number) => (before ? Math.round(((now - before) / Math.abs(before)) * 100) : null);
+const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+export default async function Dashboard({ searchParams }: { searchParams: Promise<Query> }) {
   const { db, me } = await requireUser();
   if (me.role !== 'owner') return <Flash error={t.notAllowed} />;
+  const query = await searchParams;
   const now = today();
+  const days = query.days === '30' ? 30 : 7;
   const since = new Date(Date.parse(now) - 30 * 86400000).toISOString().slice(0, 10);
+  // oldest first, this period then the one before it
+  const dates = Array.from({ length: days * 2 }, (_, i) =>
+    new Date(Date.parse(now) - (days * 2 - 1 - i) * 86400000).toISOString().slice(0, 10));
+  const thisPeriod = dates.slice(days);
 
-  const [board, closingRows, walletRows, leave, ownRows, renewalRows] = await Promise.all([
+  const [board, closingRows, walletRows, leave, ownRows, renewalRows, report] = await Promise.all([
     db.rpc('dashboard'),
     db.from('day_closings').select('*').gte('business_date', since).order('id', { ascending: false }),
     // the newest reading of each wallet: latest day, end of day before start of day
@@ -38,19 +51,51 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     db.rpc('leave_list'),
     db.from('owner_expenses').select('branch_id, amount_paise').eq('business_date', now).is('cancelled_at', null),
     db.rpc('renewals'),
+    db.rpc('report', { first_day: dates[0], last_day: now }),
   ]);
-  const error = board.error ?? closingRows.error ?? walletRows.error ?? leave.error ?? ownRows.error ?? renewalRows.error;
+  const error = board.error ?? closingRows.error ?? walletRows.error ?? leave.error ?? ownRows.error
+    ?? renewalRows.error ?? report.error;
   const all = (board.data ?? []) as Row[];
-  const picked = (await searchParams).branch;
-  const chosen = all.find((b) => b.branch_id === picked);
+  const chosen = all.find((b) => b.branch_id === query.branch);
   const rows = chosen ? [chosen] : all;
   const shown = new Set(rows.map((b) => b.branch_id));
   const names = new Map(all.map((b) => [b.branch_id, b.branch_name]));
-  const sum = (key: Exclude<keyof Row, 'branch_id' | 'branch_name'>) => rows.reduce((total, r) => total + r[key], 0);
+  const add = (key: Exclude<keyof Row, 'branch_id' | 'branch_name'>) => rows.reduce((total, r) => total + r[key], 0);
+
+  // general expenses (no branch) count only in "all branches"
+  const figures = ((report.data ?? []) as Report[]).filter((r) => !chosen || r.branch_id === chosen.branch_id);
+  const current = figures.filter((r) => r.day >= thisPeriod[0]);
+  const before = figures.filter((r) => r.day < thisPeriod[0]);
+  const series = thisPeriod.map((date) => {
+    const of = current.filter((r) => r.day === date);
+    return { date, revenue: sum(of, 'revenue'), expense: sum(of, 'expense') };
+  });
+  const revenue = sum(current, 'revenue'), spent = sum(current, 'expense');
+  const beforeRevenue = sum(before, 'revenue'), beforeSpent = sum(before, 'expense');
+  const net = revenue - spent, beforeNet = beforeRevenue - beforeSpent;
+
+  // revenue by service: the top three, the rest together
+  const bySource = [...new Set(current.filter((r) => r.revenue > 0 && r.source).map((r) => r.source!))]
+    .map((source) => ({ label: (t.kinds as Record<string, string>)[source] ?? source, value: sum(current.filter((r) => r.source === source), 'revenue') }))
+    .sort((a, b) => b.value - a.value);
+  const slices = bySource.length > 4
+    ? [...bySource.slice(0, 3), { label: t.otherServices, value: bySource.slice(3).reduce((s, x) => s + x.value, 0) }]
+    : bySource;
+
+  const weekdayTotals = weekdays.map((label, index) => ({
+    label,
+    value: sum(current.filter((r) => new Date(`${r.day}T00:00:00Z`).getUTCDay() === index), 'revenue'),
+  }));
+  // Monday first
+  const week = [...weekdayTotals.slice(1), weekdayTotals[0]];
+
+  const compared = all.map((b) => {
+    const of = ((report.data ?? []) as Report[]).filter((r) => r.branch_id === b.branch_id && r.day >= thisPeriod[0]);
+    return { id: b.branch_id, name: b.branch_name, revenue: sum(of, 'revenue'), expense: sum(of, 'expense') };
+  }).sort((a, b) => (b.revenue - b.expense) - (a.revenue - a.expense));
+  const compareMax = Math.max(1, ...compared.flatMap((b) => [b.revenue, b.expense]));
 
   const renewalsDue = ((renewalRows.data ?? []) as { branch_id: string }[]).filter((r) => shown.has(r.branch_id));
-
-  // general expenses count only in "all branches"
   const own = ((ownRows.data ?? []) as { branch_id: string | null; amount_paise: number }[])
     .filter((e) => !chosen || e.branch_id === chosen.branch_id)
     .reduce((total, e) => total + e.amount_paise, 0);
@@ -65,92 +110,148 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     .filter(([, c]) => shown.has(c.branch_id) && c.counted_paise !== c.expected_paise)
     .sort(([a], [b]) => b.localeCompare(a))
     .map(([, c]) => c);
-
   const low = ((walletRows.data ?? []) as Wallet[]).filter((w) =>
     shown.has(w.branch_id) && w.wallet_readings[0] && w.wallet_readings[0].balance_paise < w.low_balance_paise);
 
   // a person in two branches is counted once
   const attendance = await Promise.all(rows.map((b) => db.rpc('attendance_day', { branch: b.branch_id, day: now })));
   const people = new Map<string, Attendance>();
-  for (const { data } of attendance) {
-    for (const a of (data ?? []) as Attendance[]) people.set(a.profile_id, a);
-  }
+  for (const { data } of attendance) for (const a of (data ?? []) as Attendance[]) people.set(a.profile_id, a);
   const states = Object.entries(t.states)
-    .map(([key, label]) => ({ label, list: [...people.values()].filter((a) => a.state === key) }))
-    .filter((s) => s.list.length);
-
+    .map(([key, label]) => ({ key, label, count: [...people.values()].filter((a) => a.state === key).length }))
+    .filter((s) => s.count);
   const waiting = ((leave.data ?? []) as { profile_id: string; status: string }[])
-    .filter((l) => l.status === 'pending' && (!chosen || people.has(l.profile_id)));
+    .filter((l) => l.status === 'pending' && (!chosen || people.has(l.profile_id))).length;
+
+  const link = (branch: string | undefined, period: number) =>
+    `/dashboard?days=${period}${branch ? `&branch=${branch}` : ''}`;
+  const kpis = [
+    { label: t.revenue, value: revenue, change: percent(revenue, beforeRevenue), values: series.map((d) => d.revenue) },
+    { label: t.expenses, value: spent, change: percent(spent, beforeSpent), values: series.map((d) => d.expense), costly: true },
+    { label: t.netShort, value: net, change: percent(net, beforeNet), values: series.map((d) => d.revenue - d.expense) },
+  ];
 
   return (
     <>
       <h1>{t.dashboard}</h1>
       <Flash error={error?.message} />
-      <p className="chips">
-        <Link href="/dashboard" aria-current={chosen ? undefined : 'page'}>{t.allBranches}</Link>
-        {all.map((b) => (
-          <Link key={b.branch_id} href={`/dashboard?branch=${b.branch_id}`}
-            aria-current={b === chosen ? 'page' : undefined}>
-            {b.branch_name}
-          </Link>
+      <div className="filters">
+        <p className="chips">
+          {[7, 30].map((n) => (
+            <Link key={n} href={link(chosen?.branch_id, n)} aria-current={n === days ? 'page' : undefined}>{t.lastDays(n)}</Link>
+          ))}
+        </p>
+        <p className="chips">
+          <Link href={link(undefined, days)} aria-current={chosen ? undefined : 'page'}>{t.allBranches}</Link>
+          {all.map((b) => (
+            <Link key={b.branch_id} href={link(b.branch_id, days)} aria-current={b === chosen ? 'page' : undefined}>{b.branch_name}</Link>
+          ))}
+        </p>
+      </div>
+
+      <div className="stats four">
+        {kpis.map((k, i) => (
+          <div key={k.label} className={i === 2 ? 'card ink' : 'card'}>
+            <div className="muted">{k.label}, {t.lastDays(days).toLowerCase()}</div>
+            <strong className="big">{rs(k.value)}</strong>
+            {k.change !== null && (
+              <span className={`tag ${(k.costly ? k.change <= 0 : k.change >= 0) ? 'good' : 'bad'}`}>{t.vsBefore(k.change, days)}</span>
+            )}
+            <Spark values={k.values} />
+          </div>
         ))}
-      </p>
+        <div className="card">
+          <div className="muted">{t.today}, {day(now)}</div>
+          <strong className="big">{rs(add('revenue_paise'))}</strong>
+          <div className="mini">
+            <span>{t.collected}</span><b>{rs(add('collected_paise'))}</b>
+            <span>{t.shopExpenses}</span><b>{rs(add('expense_paise'))}</b>
+            <span>{t.ownerExpenses}</span><b>{rs(own)}</b>
+            <span>{t.net}</span><b>{rs(add('revenue_paise') - add('expense_paise') - own)}</b>
+          </div>
+        </div>
+      </div>
 
-      <h2>{t.today}, {day(now)}</h2>
-      <Totals rows={[
-        [t.collected, sum('collected_paise')],
-        [t.serviceAmount, sum('service_paise')],
-        [t.revenue, sum('revenue_paise')],
-        [t.shopExpenses, sum('expense_paise')],
-        [t.ownerExpenses, own],
-        [t.net, sum('revenue_paise') - sum('expense_paise') - own, true],
-      ]} />
-      <p><Link href="/dashboard/expenses">{t.ownerExpenses}</Link></p>
-      <p><Link href="/dashboard/charts">{t.charts}</Link></p>
-      {sum('unreceived_paise') !== 0 && (
-        <p className="warn">{t.revenueWithDue}: {rs(sum('unreceived_paise'))}</p>
-      )}
+      <div className="bento dash">
+        <section className="card tile w3">
+          <h2>{t.overTime}</h2>
+          {revenue === 0 && spent === 0 ? <p className="muted">{t.noMoneyYet}</p> : <><div className="only-wide"><IncomeChart points={series} wide /></div><div className="only-narrow"><IncomeChart points={series} /></div></>}
+          <p className="legend"><span /> {t.revenue} <span className="out" /> {t.expenses}</p>
+        </section>
 
-      <h2>{t.followUp}</h2>
-      <Link className="card" href="/tickets?view=overdue">{t.overdueFiles}: <strong>{sum('overdue')}</strong></Link>
-      <Link className="card" href="/tickets?view=dues">
-        {t.views.dues}: <strong>{rs(sum('due_paise'))}</strong> ({sum('dues')} {t.tickets.toLowerCase()})
-      </Link>
+        <section className="card tile">
+          <h2>{t.servicesShare}</h2>
+          {!slices.length ? <p className="muted">{t.noMoneyYet}</p> : (
+            <>
+              <Donut slices={slices} centre={rs(revenue)} />
+              <ul className="share">
+                {slices.map((s, i) => (
+                  <li key={s.label}><i className={`dot s${i}`} />{s.label}<b>{Math.round((s.value / revenue) * 100)}%</b></li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
 
-      <Link className="card" href="/dashboard/renewals">{t.renewals}: <strong>{renewalsDue.length}</strong></Link>
-
-      <h2>{t.cashMismatches}</h2>
-      {!mismatches.length && <p>{t.none}</p>}
-      {mismatches.map((c) => (
-        <Link className="card" key={c.id} href={`/closing?branch=${c.branch_id}&date=${c.business_date}`}>
-          <strong>{names.get(c.branch_id)}</strong> {day(c.business_date)}
-          <div className="warn">{t.difference}: {rs(c.counted_paise - c.expected_paise)}</div>
-          <div className="muted">{[c.note, c.verified_at ? t.verified : t.notVerified].filter(Boolean).join(' · ')}</div>
-        </Link>
-      ))}
-
-      <h2>{t.lowWallets}</h2>
-      {!low.length && <p>{t.none}</p>}
-      {low.map((w) => (
-        <Link className="card" key={w.id} href={`/closing?branch=${w.branch_id}`}>
-          <strong>{names.get(w.branch_id)}</strong> {w.name}: {rs(w.wallet_readings[0].balance_paise)}
-        </Link>
-      ))}
-
-      <h2>{t.attendanceToday}</h2>
-      {!states.length && <p>{t.nobodyHere}</p>}
-      {!!states.length && (
-        <Link className="card" href={chosen ? `/attendance/day?branch=${chosen.branch_id}` : '/attendance/day'}>
-          {states.map((s) => (
-            <div key={s.label}>
-              {s.label}: <strong>{s.list.length}</strong>{' '}
-              <span className="muted">{s.list.map((a) => a.full_name).join(', ')}</span>
+        <section className="card tile wide">
+          <h2 className="split">{t.branchesCompared} <Link href="/dashboard/charts" className="more-link">{t.charts}</Link></h2>
+          {compared.map((b) => (
+            <div className="duo" key={b.id}>
+              <div><strong>{b.name}</strong><span className="muted">{t.netShort} {rs(b.revenue - b.expense)}</span></div>
+              <div className="bar"><div><i style={{ width: `${(Math.max(b.revenue, 0) / compareMax) * 100}%` }} /></div><b>{rs(b.revenue)}</b></div>
+              <div className="bar out"><div><i style={{ width: `${(Math.max(b.expense, 0) / compareMax) * 100}%` }} /></div><b>{rs(b.expense)}</b></div>
             </div>
           ))}
-        </Link>
-      )}
+        </section>
 
-      <Link className="card" href="/attendance/leave">{t.leaveWaiting}: <strong>{waiting.length}</strong></Link>
+        <section className="card tile wide">
+          <h2>{t.bestWeekdays}</h2>
+          {revenue === 0 ? <p className="muted">{t.noMoneyYet}</p> : <Columns items={week} />}
+        </section>
+
+        <section className="card tile">
+          <h2>{t.needsAttention}</h2>
+          <Link className="line" href="/tickets?view=overdue"><span>{t.overdueFiles}</span><span className={`tag ${add('overdue') ? 'bad' : ''}`}>{add('overdue')}</span></Link>
+          <Link className="line" href="/tickets?view=dues"><span>{t.views.dues} <small className="muted">({add('dues')})</small></span><span className="tag">{rs(add('due_paise'))}</span></Link>
+          <Link className="line" href="/dashboard/renewals"><span>{t.renewals}</span><span className="tag">{renewalsDue.length}</span></Link>
+          <Link className="line" href="/attendance/leave"><span>{t.leaveWaiting}</span><span className="tag">{waiting}</span></Link>
+          <Link className="line" href="/dashboard/expenses"><span>{t.ownerExpenses}</span><span className="tag">{rs(own)}</span></Link>
+          {add('unreceived_paise') !== 0 && <p className="warn">{t.revenueWithDue}: {rs(add('unreceived_paise'))}</p>}
+        </section>
+
+        <section className="card tile">
+          <h2>{t.cashMismatches}</h2>
+          {!mismatches.length && <p className="muted">{t.none}</p>}
+          {mismatches.slice(0, 5).map((c) => (
+            <Link className="line" key={c.id} href={`/closing?branch=${c.branch_id}&date=${c.business_date}`}>
+              <span>{names.get(c.branch_id)} <small className="muted">{day(c.business_date)}</small></span>
+              <span className={`tag ${c.counted_paise < c.expected_paise ? 'bad' : 'warn-tag'}`}>{rs(c.counted_paise - c.expected_paise)}</span>
+            </Link>
+          ))}
+        </section>
+
+        <section className="card tile">
+          <h2>{t.lowWallets}</h2>
+          {!low.length && <p className="muted">{t.none}</p>}
+          {low.map((w) => (
+            <Link className="line" key={w.id} href={`/closing?branch=${w.branch_id}`}>
+              <span>{names.get(w.branch_id)} {w.name}</span><span className="tag bad">{rs(w.wallet_readings[0].balance_paise)}</span>
+            </Link>
+          ))}
+        </section>
+
+        <section className="card tile">
+          <h2>{t.attendanceToday}</h2>
+          {!states.length && <p className="muted">{t.nobodyHere}</p>}
+          <Link className="people" href={chosen ? `/attendance/day?branch=${chosen.branch_id}` : '/attendance/day'}>
+            {states.map((s) => (
+              <span key={s.key} className={`tag ${s.key === 'present' ? 'good' : s.key === 'late' || s.key === 'not_yet' ? 'warn-tag' : s.key === 'absent' ? 'bad' : ''}`}>
+                {s.label} {s.count}
+              </span>
+            ))}
+          </Link>
+        </section>
+      </div>
     </>
   );
 }

@@ -16,7 +16,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<No
   return (
     <div className="login">
       <div className="login-box">
-        <div className="login-art"><img src="/brand/logo.webp" alt={t.appName} width={600} height={467} /></div>
+        <div className="login-art"><img src="/brand/logo-full.webp" alt={t.appName} width={731} height={800} /></div>
         <main className="login-form">
           <h1>{t.signIn}</h1>
           <p className="muted">{t.signInHint}</p>

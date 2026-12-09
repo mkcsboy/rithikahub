@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RithikaHub design proposal, version 3</title>
+<style>
+@font-face{font-family:"Manrope";src:url(data:font/woff2;base64,{{MANROPE}}) format("woff2");font-weight:200 800}
+:root{
+  --ink:#0F1D20; --text:#101426; --mute:#7A8096; --faint:#A9AEC0; --line:#ECEDF3; --bg:#F2F4F3; --card:#fff;
+  --blue:#0B6E75; --blue-l:#DDEEEE; --gold:#B5832A; --gold-l:#F4EAD8; --green:#0B6E75; --green-l:#DDEEEE; --red:#B5473B; --red-l:#F6E2DF;
+  --c1:#008F98;--c2:#B5832A;--c3:#2F5DA8;--strong:#0F1D20;--tip:#fff;--office:#7FB7B8;--leave:#7FB7B8;--off:#E3E5EC;
+  --f:"Manrope","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.45 var(--f);color:var(--text);background:#041417}
+h1,h2,h3,h4{font-weight:700;letter-spacing:-.02em}
+.doc{max-width:1260px;margin:0 auto;padding:28px 22px 90px;color:#E9ECFA}
+.cover{border-radius:34px;padding:50px;background:radial-gradient(800px 400px at 90% 0,rgba(0,143,152,.7),transparent 70%),linear-gradient(160deg,#0A3238,#05191C);display:grid;grid-template-columns:1.1fr .9fr;gap:30px;align-items:center}
+.cover h1{font-size:40px;line-height:1.08;margin-bottom:14px}.cover p{opacity:.8;max-width:540px}.cover img{width:100%;max-width:400px;justify-self:center;filter:drop-shadow(0 18px 36px rgba(0,0,0,.4))}
+@media(max-width:860px){.cover{grid-template-columns:1fr}.cover h1{font-size:30px}}
+.block{margin:64px 0}.block>h2{font-size:28px;margin-bottom:6px}.block>.sub{opacity:.75;max-width:780px;margin-bottom:22px}
+.grid{display:grid;gap:14px}.g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:900px){.g3,.g4{grid-template-columns:repeat(2,1fr)}.g2{grid-template-columns:1fr}}
+.spec{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:18px}.spec h3{font-size:16px;margin-bottom:8px}.spec p,.spec li{opacity:.8;font-size:14px}.spec ul{padding-left:18px}
+.sw{display:flex;gap:12px;align-items:center;font-size:13.5px;margin:7px 0}.sw i{width:36px;height:36px;border-radius:11px;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}.sw span{opacity:.7;display:block;font-size:12.5px}
+table.map{width:100%;border-collapse:collapse;font-size:14px;background:rgba(255,255,255,.06);border-radius:16px;overflow:hidden}table.map th,table.map td{padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.1);text-align:left;vertical-align:top}table.map th{opacity:.7;font-size:13px}table.map tr:last-child td{border:0}
+.stage{overflow:hidden;margin:16px 0}
+.desk .g2,.phone .g2{grid-template-columns:repeat(2,1fr)!important}.desk .g3{grid-template-columns:repeat(3,1fr)!important}.desk .g4{grid-template-columns:repeat(4,1fr)!important}
+.desk{width:1200px;height:790px;padding:36px;background:radial-gradient(900px 500px at 100% 0,rgba(0,143,152,.55),transparent 70%),linear-gradient(160deg,#0A3238,#05191C);border-radius:28px;transform-origin:0 0;color:var(--text)}
+.app{background:linear-gradient(135deg,#F4F6F5,#EEF2F1 70%,#F2F4F3);border-radius:26px;display:flex;gap:18px;padding:12px;height:100%;overflow:hidden}
+.phones{display:flex;gap:26px;flex-wrap:wrap;margin:16px 0;align-items:flex-start}
+.phone{width:380px;height:790px;background:var(--bg);border-radius:42px;overflow:hidden;position:relative;border:9px solid #05071A;box-shadow:0 0 0 1px rgba(255,255,255,.18),0 24px 60px rgba(0,0,0,.5);display:flex;flex-direction:column;color:var(--text)}
+.phone .scroll{flex:1;padding:6px 16px 110px;overflow:hidden}
+.ptop{display:flex;align-items:center;gap:10px;padding:18px 16px 10px}.ptop .sp{flex:1}.ptop h2{font-size:21px}
+.side{width:224px;flex:none;display:flex;flex-direction:column;gap:12px}
+.sb{background:var(--ink);color:#fff;border-radius:22px;padding:16px 14px}
+.sb.main{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;padding:2px 4px 14px}.brand img{height:34px}
+.nv{display:flex;align-items:center;gap:11px;padding:8px 12px;border-radius:12px;color:#C9CDE0;font-size:14px;font-weight:600;margin-bottom:2px}.nv svg{width:18px;height:18px;flex:none}.nv.on{background:#22343A;color:#fff}.nv .n{margin-left:auto;background:var(--red);color:#fff;border-radius:99px;font-size:11px;padding:0 7px;font-weight:700}
+.tm{margin-top:10px;padding-top:12px;border-top:1px solid #22343A;font-size:13px}
+.tm h4{font-size:13.5px;margin:0 4px 10px;display:flex;justify-content:space-between;align-items:center}.tm h4 i{width:24px;height:24px;border-radius:50%;background:#22343A;display:grid;place-items:center;font-style:normal;font-size:12px}
+.mem{display:flex;gap:9px;align-items:center;margin-bottom:11px}.mem small{display:block;color:#8D93AE;font-size:11.5px;line-height:1.2}.mem b{font-size:12.5px;font-weight:700;line-height:1.2}
+.promo{border-radius:22px;padding:16px;color:#fff;background:#0B6E75}
+.promo b{display:block;font-size:17px;line-height:1.2;margin-bottom:6px}.promo small{display:block;opacity:.85;font-size:12px;line-height:1.35;margin-bottom:14px}.promo span{display:block;text-align:center;background:#fff;color:var(--ink);border-radius:99px;padding:10px;font-weight:700;font-size:13.5px}
+.av{border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;flex:none;width:34px;height:34px;font-size:12px}.av.s{width:28px;height:28px;font-size:11px}.av.l{width:72px;height:72px;font-size:22px}
+.a1,.a2,.a3,.a4,.a5{background:#CBE1E0;color:#0A4F55}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.mainc{flex:1;min-width:0;display:flex;flex-direction:column;gap:14px;overflow:hidden}
+.tbar{display:flex;gap:12px;align-items:center}
+.search{flex:1;background:#fff;border-radius:99px;padding:13px 20px;display:flex;align-items:center;gap:12px;color:var(--faint);font-size:14px}.search svg{width:18px;height:18px;color:var(--ink)}.search .fl{margin-left:auto}
+.circ{width:48px;height:48px;border-radius:50%;background:#fff;display:grid;place-items:center;position:relative;flex:none}.circ svg{width:19px;height:19px}.circ i{position:absolute;top:12px;right:13px;width:8px;height:8px;border-radius:50%;background:var(--red);border:2px solid #fff}
+.cta{background:var(--ink);color:#fff;border-radius:99px;padding:14px 24px;font-weight:700;font-size:14px;display:inline-flex;gap:10px;align-items:center;white-space:nowrap}
+.cta.sm{padding:9px 16px;font-size:13px}.cta.ghost{background:transparent;color:var(--text);box-shadow:inset 0 0 0 1.5px #D9DBE6}.cta.red{background:var(--red)}.cta.block{display:flex;justify-content:center;width:100%;padding:15px;font-size:15px}
+.cards{display:grid;gap:14px}
+.card{background:var(--card);border-radius:22px;padding:16px 18px}
+.card h3{font-size:17px;display:flex;justify-content:space-between;align-items:center;margin-bottom:2px}.card .sub2{font-size:12px;color:var(--mute);margin-bottom:10px}
+.sel{font-size:12px;font-weight:600;border:1px solid var(--line);border-radius:99px;padding:5px 12px;color:var(--text);display:inline-flex;gap:6px;align-items:center}
+.big{font-size:34px;font-weight:700;letter-spacing:-.03em;line-height:1}
+.pt .it{margin-top:12px;font-size:13.5px;font-weight:600}.pt .it small{display:flex;justify-content:space-between;color:var(--mute);font-weight:500;font-size:11.5px;margin:1px 0 6px}.pt .bar{height:4px;border-radius:3px;background:#E7E8EF;overflow:hidden}.pt .bar i{display:block;height:100%;background:var(--blue);border-radius:3px}
+.tag{display:inline-block;border-radius:99px;padding:4px 11px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.t-ink{background:var(--ink);color:#fff}.t-blue{background:transparent;color:var(--text);box-shadow:inset 0 0 0 1.5px #C9D3D2}.t-gold{background:var(--gold);color:#2B1E07}.t-red{background:var(--red);color:#fff}.t-green{background:var(--green);color:#fff}.t-soft{background:#EEF0F7;color:#4A5068}.t-gl{background:var(--gold-l);color:#6B4A12}.t-rl{background:var(--red-l);color:#8E3329}.t-bl{background:var(--blue-l);color:#0A4F55}.t-grl{background:var(--green-l);color:#0A4F55}
+.boardh{display:flex;gap:24px;align-items:center;font-weight:700;font-size:17px}
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;flex:1;min-height:0;overflow:hidden}
+.col>h4{font-size:19px;margin:0 2px 10px;display:flex;gap:10px;align-items:center}.col>h4 span{font-size:13px;font-weight:700;background:#fff;border-radius:99px;padding:1px 10px}
+.tk{background:#fff;border-radius:18px;padding:14px 15px;margin-bottom:12px;position:relative;font-size:12.5px;color:var(--mute)}
+.tk .tp{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}.tk .dots{font-weight:800;color:var(--ink)}
+.tk b{display:block;color:var(--text);font-size:15px;margin-bottom:3px}
+.tk .who{display:flex;gap:9px;align-items:center;margin:11px 0 10px;color:var(--text)}.tk .who small{display:block;color:var(--mute);font-size:11.5px;line-height:1.2}.tk .who b{font-size:12.5px;margin:0;line-height:1.2}
+.tk .ft{display:flex;gap:14px;align-items:center;font-size:12px;color:var(--text);padding-top:10px;border-top:1px solid var(--line)}.tk .ft svg{width:15px;height:15px;vertical-align:-3px}.tk .ft span{display:inline-flex;align-items:center}.tk .ft .r{margin-left:auto}
+.tk.drag{background:var(--ink);color:#B7BCD2;transform:rotate(2.2deg);box-shadow:0 18px 36px rgba(15,20,60,.3);margin-top:-4px}.tk.drag b,.tk.drag .who{color:#fff}.tk.drag .who small{color:#9AA0BC}.tk.drag .ft{border-color:#22343A;color:#fff}.tk.drag .dots{color:#fff}
+.row{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}.row .grow{flex:1;min-width:0}.row small{display:block;color:var(--mute);font-size:12px;margin-top:1px}.row b{font-weight:700}
+.amt{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}.in{color:var(--green)}.out{color:var(--red)}
+.tb{width:100%;border-collapse:collapse;font-size:14px}.tb th{font-weight:600;color:var(--mute);font-size:12.5px;text-align:left;padding:6px 8px 10px;border-bottom:1px solid var(--line)}.tb td{padding:12px 8px;border-bottom:1px solid var(--line)}.tb tr:last-child td{border:0}.tb .r{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.field{margin-bottom:13px}.field label{display:block;font-size:12.5px;color:var(--mute);margin-bottom:5px;font-weight:600}.inp{background:var(--bg);border:1.5px solid transparent;border-radius:14px;padding:12px 15px;min-height:48px;font-size:15px}.inp.focus{background:#fff;border-color:var(--blue);box-shadow:0 0 0 4px rgba(0,143,152,.12)}
+.hint{font-size:12.5px;color:var(--mute);margin-top:4px}
+.seg{display:inline-flex;background:#fff;border-radius:99px;padding:4px}.seg span{padding:8px 17px;border-radius:99px;font-size:13.5px;font-weight:700;color:var(--mute)}.seg .on{background:var(--ink);color:#fff}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chip{background:#fff;border-radius:99px;padding:8px 16px;font-size:13.5px;font-weight:700;color:var(--mute);white-space:nowrap}.chip.on{background:var(--ink);color:#fff}.chip b{margin-left:7px;opacity:.65}
+.banner{display:flex;gap:10px;align-items:center;border-radius:14px;padding:12px 14px;font-size:13.5px;font-weight:600}.b-ok{background:var(--green-l);color:#0A4F55}.b-err{background:var(--red-l);color:#8E3329}.b-warn{background:var(--gold-l);color:#6B4A12}
+.pagehd{display:flex;align-items:center;gap:12px}.pagehd h1{font-size:25px}.pagehd .sp{flex:1}.pagehd .cap{color:var(--mute);font-size:13px}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--mute);margin-top:8px}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.hm{display:grid;gap:5px;align-items:center;font-size:11.5px;color:var(--mute)}.hm b{display:block;aspect-ratio:1;min-height:14px;border-radius:5px}.hr{background:var(--red)}.hy{background:var(--gold)}.hg{background:#E3E5EC}.hb{background:var(--leave)}.hok{background:var(--green)}
+.tl{position:relative;padding-left:22px}.tl:before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:2px;background:var(--line)}.tl div{position:relative;margin-bottom:13px;font-size:13.5px;font-weight:600}.tl div:before{content:"";position:absolute;left:-22px;top:5px;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid var(--faint)}.tl div.now:before{background:var(--blue);border-color:var(--blue);box-shadow:0 0 0 4px var(--blue-l)}.tl small{display:block;color:var(--mute);font-weight:500;font-size:12px}
+.dock{position:absolute;left:18px;right:18px;bottom:16px;background:var(--ink);border-radius:99px;display:flex;justify-content:space-between;align-items:center;padding:8px 10px;z-index:2}
+.dk{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#9AA0BC}.dk svg{width:21px;height:21px}.dk.on{background:#fff;color:var(--ink)}.dk.plus{background:var(--blue);color:#fff;font-size:26px;font-weight:600;width:54px;height:54px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:30px 30px 0 0;padding:14px 20px 26px;z-index:3}.sheet:before{content:"";display:block;width:42px;height:4px;border-radius:3px;background:#D9DBE6;margin:0 auto 16px}.veil{position:absolute;inset:0;background:rgba(5,8,35,.5);z-index:2}
+.steps{display:flex;gap:6px;margin:6px 0 18px}.steps i{flex:1;height:5px;border-radius:3px;background:#DDE0EB}.steps i.on{background:var(--blue)}
+.qr{width:250px;height:250px;background:#fff;border-radius:22px;padding:16px;display:grid;grid-template-columns:repeat(21,1fr)}.qr i{background:var(--ink)}.qr i.w{background:#fff}
+.empty{text-align:center;padding:26px 12px;color:var(--mute)}.empty .ic{width:56px;height:56px;border-radius:18px;background:var(--blue-l);display:grid;place-items:center;margin:0 auto 12px;color:var(--blue)}.empty .ic svg{width:26px;height:26px}.empty b{display:block;color:var(--text);font-size:16px;margin-bottom:4px}
+.sk{height:13px;border-radius:8px;margin:10px 0;background:linear-gradient(90deg,#ECEDF3,#F6F6FA,#ECEDF3)}
+
+/* ---------- v3.1: glass, bento, motion ---------- */
+.app{background:radial-gradient(520px 380px at 85% 0,rgba(0,143,152,.10),transparent 70%),#EEF2F1}
+.phone{background:radial-gradient(320px 260px at 100% 0,rgba(0,143,152,.10),transparent 70%),#EEF2F1}
+.card,.tk:not(.drag),.search,.circ,.chip:not(.on),.seg,.col>h4 span{background:rgba(255,255,255,.6);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.85),0 10px 30px rgba(20,30,90,.06)}
+.card,.tk{transition:transform .25s ease,box-shadow .25s ease}.card:hover,.tk:not(.drag):hover{transform:translateY(-3px);box-shadow:inset 0 0 0 1px #fff,0 18px 38px rgba(20,30,90,.12)}
+.sb{background:rgba(15,29,32,.9);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.card.ink{background:linear-gradient(160deg,rgba(26,43,47,.95),rgba(15,29,32,.95));color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 14px 34px rgba(15,29,32,.25)}.card.ink .sub2{color:#9AA0BC}
+.bento{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,1fr);gap:14px;flex:1;min-height:0}
+.bento .card{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.b-income{grid-column:1/3;grid-row:1/3}.b-cash{grid-column:3;grid-row:1}.b-act{grid-column:4;grid-row:1/3}.b-close{grid-column:3;grid-row:2}.b-att{grid-column:1/3;grid-row:3}.b-svc{grid-column:3;grid-row:3}.b-quick{grid-column:4;grid-row:3}
+.mini .row{padding:7px 0;font-size:13px}
+.qa{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:1}.qa div{border-radius:14px;background:rgba(255,255,255,.75);box-shadow:inset 0 0 0 1px #fff;display:flex;align-items:center;gap:7px;padding:8px 10px;font-size:12.5px;font-weight:700}.qa svg{width:17px;height:17px;display:block;color:var(--blue)}.qa div:first-child{background:var(--ink);color:#fff}.qa div:first-child svg{color:#fff}
+.sbar{margin:7px 0;font-size:12.5px;font-weight:600}.sbar div{display:flex;justify-content:space-between;margin-bottom:4px}.sbar i{display:block;height:8px;border-radius:5px;background:linear-gradient(90deg,var(--blue),#7FB7B8)}
+.live{width:8px;height:8px;border-radius:50%;background:#5FC3BE;display:inline-block;margin-right:6px;animation:pulse 2s ease-out infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(95,195,190,.6)}100%{box-shadow:0 0 0 9px rgba(95,195,190,0)}}
+@keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.reveal svg{animation:wipe 1.4s cubic-bezier(.2,.7,.2,1) both}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- light / dark switch ---------- */
+.modes{position:fixed;top:16px;right:16px;z-index:50;display:flex;background:rgba(4,20,23,.85);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.18);border-radius:99px;padding:4px}
+.modes button{font:700 13px var(--f);border:0;background:transparent;color:#C9D6D6;padding:8px 16px;border-radius:99px;cursor:pointer}.modes button.on{background:#fff;color:#0F1D20}
+.modes button:focus-visible{outline:2px solid #5FC3BE;outline-offset:2px}
+.mode-btn{cursor:pointer}
+/* ---------- dark mode: peacock feather colours ---------- */
+html.dark{--c1:#1BB3AC;--c2:#C9933E;--c3:#4F86F0;--strong:#E8EEF5;--tip:#0E1830;--office:#3FB66B;--leave:#4F86F0;--off:rgba(255,255,255,.12);--ink:#060C1A;--text:#E8EEF5;--mute:#8D9AB0;--faint:#5E6B82;--line:rgba(255,255,255,.08);--bg:rgba(255,255,255,.05);--card:rgba(255,255,255,.045);
+ --blue:#1BB3AC;--blue-l:rgba(27,179,172,.15);--green:#1BB3AC;--green-l:rgba(27,179,172,.15);--gold:#C9933E;--gold-l:rgba(201,147,62,.16);--red:#F0645A;--red-l:rgba(240,100,90,.15)}html.dark .desk{background:radial-gradient(900px 500px at 100% 0,rgba(79,134,240,.30),transparent 70%),radial-gradient(700px 400px at 0 100%,rgba(27,179,172,.16),transparent 70%),linear-gradient(160deg,#0B1638,#04070F)}html.dark .app{background:radial-gradient(520px 380px at 88% 0,rgba(27,179,172,.13),transparent 70%),radial-gradient(520px 380px at 0 100%,rgba(79,134,240,.12),transparent 70%),#0A1224}html.dark .phone{background:radial-gradient(320px 260px at 100% 0,rgba(27,179,172,.14),transparent 70%),radial-gradient(320px 260px at 0 100%,rgba(79,134,240,.12),transparent 70%),#0A1224}html.dark .card,html.dark .tk:not(.drag),html.dark .search,html.dark .circ,html.dark .chip:not(.on),html.dark .seg,html.dark .col>h4 span{background:rgba(255,255,255,.045);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 10px 30px rgba(0,0,0,.25)}html.dark .card:hover,html.dark .tk:not(.drag):hover{box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 18px 38px rgba(0,0,0,.4)}html.dark .sb{background:rgba(4,8,20,.82);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}html.dark .nv.on{background:rgba(27,179,172,.14);color:#fff;box-shadow:inset 3px 0 0 #1BB3AC}html.dark .card.ink{background:linear-gradient(160deg,#0F2B3D,#081523);box-shadow:inset 0 0 0 1px rgba(27,179,172,.28),0 14px 34px rgba(0,0,0,.35)}html.dark .cta{background:#2CCFC4;color:#03201E}html.dark .cta.ghost{background:transparent;color:var(--text);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.18)}html.dark .cta.red{background:#F0645A;color:#fff}html.dark .chip.on,html.dark .seg .on{background:#E8EEF5;color:#0A1224}html.dark .inp{background:rgba(255,255,255,.05);color:var(--text)}html.dark .inp.focus{background:rgba(255,255,255,.08);border-color:#1BB3AC;box-shadow:0 0 0 4px rgba(27,179,172,.16)}html.dark .search svg,html.dark .circ svg{color:var(--text)}html.dark .circ i{border-color:#0A1224}html.dark .tk .dots{color:var(--mute)}html.dark .tk.drag{background:linear-gradient(160deg,#183B5E,#0D2036);color:#AFC0D6;box-shadow:inset 0 0 0 1px rgba(27,179,172,.4),0 18px 36px rgba(0,0,0,.5)}html.dark .tk.drag .ft{border-color:rgba(255,255,255,.1)}html.dark .t-ink{background:rgba(255,255,255,.1);color:var(--text)}html.dark .t-blue{background:transparent;color:var(--text);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.22)}html.dark .t-soft{background:rgba(255,255,255,.08);color:var(--mute)}html.dark .t-gold{background:#C9933E;color:#1E1203}html.dark .t-green{background:#1BB3AC;color:#03201E}html.dark .t-gl{color:#F0C27A}html.dark .t-rl{color:#FF9A90}html.dark .t-bl,html.dark .t-grl{color:#6FE3DA}html.dark .b-ok{color:#6FE3DA}html.dark .b-err{color:#FF9A90}html.dark .b-warn{color:#F0C27A}html.dark .pt .bar,html.dark .steps i{background:rgba(255,255,255,.1)}html.dark .hg{background:rgba(255,255,255,.08)}html.dark .tl div:before{background:#0A1224}html.dark .qa div{background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}html.dark .qa div:first-child{background:#2CCFC4;color:#03201E}html.dark .qa div:first-child svg{color:#03201E}html.dark .sbar i{background:linear-gradient(90deg,#4F86F0,#1BB3AC)}html.dark .dock{background:rgba(4,8,20,.9);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}html.dark .dk.on{background:#E8EEF5;color:#0A1224}html.dark .dk.plus{background:#2CCFC4;color:#03201E}html.dark .sheet{background:#101A30}html.dark .sk{background:linear-gradient(90deg,rgba(255,255,255,.05),rgba(255,255,255,.1),rgba(255,255,255,.05))}html.dark .a1,html.dark .a2,html.dark .a3,html.dark .a4,html.dark .a5{background:rgba(27,179,172,.18);color:#8FE9E1}html.dark .tb th{border-color:rgba(255,255,255,.12)}html.dark .promo{background:radial-gradient(circle at 88% 15%,#0B1638 0 4%,#2B5FD0 4.5% 7%,#1BB3AC 7.5% 10%,#3FB66B 10.5% 12.5%,#C9933E 13% 14.2%,transparent 14.7%),linear-gradient(160deg,#103A52,#0A1E33);box-shadow:inset 0 0 0 1px rgba(27,179,172,.3)}html.dark .promo span{background:#2CCFC4;color:#03201E}html.dark .promo b{padding-right:44px}
+
+html.dark .hg{background:var(--off)}
+</style>
+</head>
+<body>
+<div class="modes" role="group" aria-label="Colour mode"><button class="on" data-mode="light">Light</button><button data-mode="dark">Dark</button></div>
+<div class="doc">
+
+<header class="cover">
+  <div><h1>RithikaHub, built from your reference</h1>
+    <p>Version 3. This follows the dashboard you chose: the light app on a deep colour backdrop, the floating black sidebar with team list and colour card, the pill search bar, white cards with a layered area chart, heat-map and priority list, and the ticket board with the tilted dark card. The colours are kept few and come from the peacock in your logo: deep peacock, feather bronze and ink. It has a light mode and a dark mode: use the switch at the top right. All names and numbers are made up.</p></div>
+  <img data-logo alt="RithikaHub logo">
+</header>
+
+<section class="block" id="kept">
+  <h2>1. Kept from the reference, and what changes</h2>
+  <p class="sub">Left: taken as it is. Right: the small changes needed for your business and your logo.</p>
+  <div class="grid g2">
+    <div class="spec"><h3>Kept exactly</h3><ul>
+      <li>Light rounded app sitting on a deep colour backdrop</li><li>Floating black sidebar with the team list and the colour card under it</li><li>Wide pill search bar, filter icon, bell, and a black pill button</li>
+      <li>White cards with big round corners and a grey line under each title</li><li>Layered area chart with tooltip and dotted marker</li><li>Rounded-square heat-map</li><li>"Priority tasks" list with a big number and thin progress bars</li>
+      <li>Board: column titles with counts, cards with tag, title, text, person, due date, counts</li><li>The tilted dark card for the one that needs attention</li></ul></div>
+    <div class="spec"><h3>Changed on purpose</h3><ul>
+      <li><b>Backdrop:</b> maroon becomes deep peacock.</li><li><b>Accent:</b> the reference's red becomes peacock. Red stays only for danger.</li><li><b>Yellow:</b> becomes the bronze of the feather eye, used for "waiting".</li>
+      <li><b>Sidebar logo:</b> your peacock mark.</li><li><b>Colour card:</b> plain peacock, used for the one thing needing action today, like closing the day.</li>
+      <li><b>Content:</b> deals become tickets, team activity becomes attendance, priority tasks become files that need action.</li><li><b>Added:</b> phone layouts and all the other pages, same style.</li></ul></div>
+  </div>
+  <div class="grid g4" style="margin-top:14px">
+    <div class="spec"><h3>Colours</h3>
+      <div class="sw"><i style="background:#0A3238"></i><div>Deep peacock<span>backdrop</span></div></div>
+      <div class="sw"><i style="background:#0F1D20"></i><div>Ink<span>sidebar, main buttons, text</span></div></div>
+      <div class="sw"><i style="background:#0B6E75"></i><div>Peacock<span>progress, done, links</span></div></div>
+      <div class="sw"><i style="background:#B5832A"></i><div>Feather bronze<span>waiting, money due</span></div></div>
+      <div class="sw"><i style="background:#B5473B"></i><div>Red<span>overdue and mismatch only</span></div></div>
+      <div class="sw"><i style="background:#EEF2F1"></i><div>Mist<span>app background</span></div></div></div>
+    <div class="spec"><h3>Chart colours</h3><div class="sw"><i style="background:#008F98"></i><div>Peacock teal<span>first series</span></div></div><div class="sw"><i style="background:#B5832A"></i><div>Feather bronze<span>second series</span></div></div><div class="sw"><i style="background:#2F5DA8"></i><div>Peacock blue<span>third series</span></div></div><p style="margin-top:8px">Three colours only, all from the peacock. Checked for colour-blind readers and contrast. Every chart also names its parts.</p></div>
+    <div class="spec"><h3>Type</h3><p style="font:800 26px var(--f);color:#fff">Manrope</p><p>One family in bold, semi-bold and regular, like the reference's clean sans. Bundled with the app.</p></div>
+    <div class="spec"><h3>Shape</h3><p>Cards 22 px round. Buttons, tags and search are full pills. Every tap target is at least 44 px.</p></div>
+  </div>
+  <div class="grid g4" style="margin-top:14px">
+    <div class="spec"><h3>Glass</h3><p>Cards are frosted and see-through. One faint peacock light sits behind them, so the screen feels deep but calm.</p></div>
+    <div class="spec"><h3>Bento grid</h3><p>The Overview is a grid of tiles in different sizes. The most important number gets the biggest tile, so the eye goes there first.</p></div>
+    <div class="spec"><h3>Light and dark</h3><p>Light mode uses mist, ink, peacock and bronze. Dark mode uses the colours of a peacock feather: deep indigo, turquoise, feather blue and bronze, with one small feather eye on the action card. The moon button in the top bar switches, and the app remembers each person's choice.</p></div>
+    <div class="spec"><h3>Gentle motion</h3><p>Charts draw in once when the page opens. Cards lift a little under the mouse, and the live cash dot pulses. All motion stops for people who turn it off in their phone or computer settings.</p></div>
+  </div>
+</section>
+
+<section class="block" id="map">
+  <h2>2. Every page, and what changes</h2>
+  <p class="sub">All 23 pages. Pages that do similar work share one pattern.</p>
+  <table class="map">
+    <tr><th style="width:44px">No.</th><th>Page today</th><th>New design</th><th style="width:70px">Shown in</th></tr>
+    <tr><td>1</td><td>Login</td><td>Logo on deep peacock, white card with the form</td><td>3.1</td></tr>
+    <tr><td>2, 3</td><td>Home, Dashboard</td><td>Overview: the reference dashboard with your numbers</td><td>3.2</td></tr>
+    <tr><td>4 to 6</td><td>Charts, Owner expenses, Renewals</td><td>Tabs on the Overview page</td><td>3.3</td></tr>
+    <tr><td>7</td><td>Tickets</td><td>The reference board, one column per status</td><td>3.4</td></tr>
+    <tr><td>8, 9</td><td>New ticket, Ticket page</td><td>Three short steps; page with cards for progress, documents, money, history</td><td>3.5</td></tr>
+    <tr><td>10, 11</td><td>Day book, Closing</td><td>Number cards, entries table, cash waterfall</td><td>3.6</td></tr>
+    <tr><td>12 to 16</td><td>Attendance, Check-in, Daily attendance, Shop screen, Leave, Holidays</td><td>Heat-map like the reference, big QR shop screen, check-in card</td><td>3.7</td></tr>
+    <tr><td>17 to 22</td><td>Staff, Add staff, Staff profile, Services, Branches, Password</td><td>People cards, profile tabs, table with edit panel</td><td>3.8</td></tr>
+    <tr><td>23</td><td>Empty, loading, error</td><td>Short messages with the next step</td><td>4</td></tr>
+  </table>
+</section>
+
+<section class="block" id="login">
+  <h2>3.1 Login</h2><p class="sub">Your logo on deep peacock, with a white card. Nothing else.</p>
+  <div class="stage"><div class="desk" data-fit style="display:grid;place-items:center;height:560px"><div style="display:grid;grid-template-columns:1fr 1fr;width:880px;background:var(--tip);border-radius:30px;overflow:hidden;color:var(--text)">
+    <div style="background:linear-gradient(160deg,#0A3238,#05191C);display:grid;place-items:center;padding:40px"><img data-logo style="width:100%;filter:drop-shadow(0 14px 30px rgba(0,0,0,.4))" alt=""></div>
+    <div style="padding:44px 40px"><h2 style="font-size:28px;margin-bottom:4px">Sign in</h2><p class="hint" style="margin-bottom:22px;font-size:14px">Use the email and password the owner gave you.</p>
+      <div class="field"><label>Email</label><div class="inp">meena@shop.com</div></div><div class="field"><label>Password</label><div class="inp">••••••••••••</div></div><span class="cta block">Sign in</span><p class="hint" style="margin-top:14px">Forgot your password? Ask the owner to set a new one.</p></div></div></div></div>
+  <div class="phones"><div class="phone" style="background:linear-gradient(160deg,#0A3238,#05191C)"><div style="padding:60px 34px 10px;text-align:center"><img data-logo style="width:84%" alt=""></div><div style="background:var(--tip);border-radius:30px 30px 0 0;position:absolute;left:0;right:0;bottom:0;padding:26px 22px 34px"><h2 style="font-size:24px;margin-bottom:14px">Sign in</h2><div class="field"><label>Email</label><div class="inp">meena@shop.com</div></div><div class="field"><label>Password</label><div class="inp">••••••••••••</div></div><span class="cta block">Sign in</span></div></div></div>
+</section>
+
+<section class="block" id="overview">
+  <h2>3.2 Overview (Home and Dashboard)</h2><p class="sub">A bento grid: tiles of different sizes, each answering one question. The biggest tile is income, the dark tile is the cash in the drawers right now (the green dot pulses because it is live), and the tall tile lists what needs action. Cards are frosted glass over a calm mist background. The ticket board moves to the Tickets page (3.4). Staff see the same grid without the money tiles.</p>
+  <div class="stage"><div class="desk" data-fit><div class="app"><div data-side="overview"></div><div class="mainc">
+    <div data-tbar></div>
+    <div class="bento">
+      <div class="card b-income"><h3>Income <span class="sel">This week ⌄</span></h3><div class="sub2">All three branches</div>
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px"><div class="big" style="font-size:42px">₹96,400</div><span class="tag t-grl">+18% vs last week</span></div>
+        <div id="c-area" class="reveal" style="flex:1;min-height:0"></div>
+        <div class="legend"><span><i style="background:var(--c1)"></i>Tickets</span><span><i style="background:var(--c2)"></i>Counter sales</span><span><i style="background:var(--c3)"></i>Money transfers</span></div></div>
+      <div class="card ink b-cash"><div class="sub2" style="margin-bottom:6px"><span class="live"></span>Cash in all drawers now</div><div class="big" style="font-size:34px">₹18,770</div><div class="sub2" style="margin:6px 0 0">Kovur ₹8,420, Mugalivakkam ₹6,100, Paraniputhur ₹4,250</div>
+        <svg viewBox="0 0 200 40" style="margin-top:auto;width:100%;height:40px" aria-hidden="true"><path d="M0 32 C20 30 30 22 50 24 S80 30 100 18 S140 14 160 10 S190 6 200 4" fill="none" stroke="#5FC3BE" stroke-width="2.4" stroke-linecap="round"/><circle cx="200" cy="4" r="3.5" fill="#5FC3BE"/></svg></div>
+      <div class="card pt b-act"><h3>Needs action <span class="big" style="font-size:30px">12</span></h3><div class="sub2">+2 since yesterday</div>
+        <div class="it">Collect money on KVR-0049<small><span>Due today</span><span>₹150 of ₹250</span></small><div class="bar"><i style="width:60%"></i></div></div>
+        <div class="it">Chase Aadhaar for KVR-0042<small><span>3 days late</span><span>28%</span></small><div class="bar"><i style="width:28%;background:var(--red)"></i></div></div>
+        <div class="it">Follow up at office, KVR-0047<small><span>Due 5 Dec</span><span>86%</span></small><div class="bar"><i style="width:86%"></i></div></div>
+        <div class="it">Approve leave for Meena<small><span>14 to 15 Dec</span><span>Waiting</span></small><div class="bar"><i style="width:50%;background:var(--gold)"></i></div></div></div>
+      <div class="card mini b-close"><h3>Closing today</h3>
+        <div class="row"><div class="grow">Kovur</div><span class="tag t-rl">₹120 short</span></div><div class="row"><div class="grow">Mugalivakkam</div><span class="tag t-grl">Verified</span></div><div class="row"><div class="grow">Paraniputhur</div><span class="tag t-gl">Not closed</span></div></div>
+      <div class="card b-att"><h3>Attendance <span class="sel">Last 2 weeks ⌄</span></h3><div id="heat" style="margin-top:8px"></div></div>
+      <div class="card b-svc"><h3>Top services</h3><div class="sub2">This week</div>
+        <div class="sbar"><div><span>PAN card</span><span>₹38.4k</span></div><i style="width:100%"></i></div><div class="sbar"><div><span>Passport</span><span>₹29.1k</span></div><i style="width:76%"></i></div><div class="sbar"><div><span>Xerox</span><span>₹22.8k</span></div><i style="width:59%"></i></div></div>
+      <div class="card b-quick"><h3 style="margin-bottom:10px">Quick actions</h3><div class="qa"><div><span data-ic="ticket"></span>New ticket</div><div><span data-ic="book"></span>Add entry</div><div><span data-ic="lock"></span>Close day</div><div><span data-ic="clock"></span>Check in</div></div></div>
+    </div>
+  </div></div></div></div>
+  <div class="phones">
+    <div class="phone"><div class="ptop"><img data-mark style="height:32px" alt=""><span class="sp"></span><div class="circ" style="width:42px;height:42px" data-ic="bell"></div><span class="av a3">TO</span></div><div class="scroll">
+      <div class="search" style="margin-bottom:12px;padding:12px 18px"><span data-ic="search"></span>Search tickets, names, mobile</div><div class="grid g2" style="gap:10px;margin-bottom:12px"><div class="card ink"><div class="sub2" style="margin-bottom:4px"><span class="live"></span>Cash now</div><div class="big" style="font-size:26px">₹8,420</div></div><div class="card"><div class="sub2" style="margin-bottom:4px">Needs action</div><div class="big" style="font-size:26px">12</div></div></div>
+      <div class="card" style="margin-bottom:12px"><h3>Revenue by source <span class="sel">Week ⌄</span></h3><div class="sub2">+18% vs last week</div><div id="c-area-m" class="reveal" style="height:130px"></div></div>
+      <div class="promo" style="margin-bottom:12px"><b>Kovur has not closed today</b><small>Count the cash and close the day before 7 pm.</small><span>Close the day</span></div>
+      <div class="card pt"><h3>Needs action <span class="big" style="font-size:26px">12</span></h3><div class="sub2">The most urgent</div><div class="it">Collect money on KVR-0049<small><span>Due today</span><span>60%</span></small><div class="bar"><i style="width:60%"></i></div></div><div class="it">Chase Aadhaar for KVR-0042<small><span>Due tomorrow</span><span>28%</span></small><div class="bar"><i style="width:28%;background:var(--red)"></i></div></div></div></div><div data-dock="home"></div></div>
+    <div class="phone"><div class="ptop"><h2>Tickets</h2><span class="sp"></span><span class="seg" style="padding:3px"><span class="on" style="padding:6px 12px">Open</span><span style="padding:6px 12px">All</span></span></div><div class="scroll">
+      <div class="chips" style="flex-wrap:nowrap;overflow:hidden;margin-bottom:12px"><span class="chip on">New<b>6</b></span><span class="chip">Docs<b>5</b></span><span class="chip">Progress<b>9</b></span><span class="chip">Ready<b>4</b></span></div>
+      <div class="tk drag" style="margin:0 0 12px"><div class="tp"><span class="tag t-gold">Documents pending</span><span class="dots">⋮</span></div><b>PAN card</b>Aadhaar copy is still missing.<div class="who"><span class="av s a3">AR</span><div><b>Anita R</b><small>Handled by Test Staff</small></div></div><div class="ft"><span data-ic="cal">Overdue 3 days</span><span class="r" data-ic="clip">1</span></div></div>
+      <div class="tk"><div class="tp"><span class="tag t-blue">New</span><span class="dots">⋮</span></div><b>Voter ID</b>Photo and Aadhaar to be collected.<div class="who"><span class="av s a1">MS</span><div><b>Meena S</b><small>Customer</small></div></div><div class="ft"><span data-ic="cal">Due 14 Dec</span></div></div>
+      <div class="tk"><div class="tp"><span class="tag t-green">Ready</span><span class="dots">⋮</span></div><b>Income certificate</b>Balance of ₹150 to collect.<div class="who"><span class="av s a5">LP</span><div><b>Lakshmi P</b><small>Customer</small></div></div><div class="ft"><span data-ic="cal">Due 9 Dec</span></div></div></div><div data-dock="tickets"></div></div>
+  </div>
+</section>
+
+<section class="block" id="sub">
+  <h2>3.3 Charts, owner expenses, renewals</h2><p class="sub">Tabs on the Overview page, in the same card style.</p>
+  <div class="stage"><div class="desk" data-fit><div class="app"><div data-side="overview"></div><div class="mainc"><div data-tbar></div>
+    <div class="pagehd"><h1>Overview</h1><span class="sp"></span><div class="seg"><span>Summary</span><span class="on">Charts</span><span>Owner expenses</span><span>Renewals</span></div></div>
+    <div class="cards g2">
+      <div class="card"><h3>Branch comparison <span class="sel">30 days ⌄</span></h3><div class="sub2">Net profit by branch</div><div id="c-branch" style="height:200px"></div><div class="legend"><span><i style="background:var(--c1)"></i>Kovur</span><span><i style="background:var(--c2)"></i>Mugalivakkam</span><span><i style="background:var(--c3)"></i>Paraniputhur</span></div></div>
+      <div class="card"><h3>Where tickets are stuck <span class="sel">26 open ⌄</span></h3><div class="sub2">Seven are overdue, most at "Submitted to office"</div><div id="pipe" style="margin-top:18px"></div></div>
+      <div class="card"><h3>Owner expenses <span class="cta sm">Add</span></h3><div class="sub2">Choose a branch or General</div><table class="tb"><tr><th>Date</th><th>Branch</th><th>Purpose</th><th class="r">Amount</th></tr><tr><td>8 Dec</td><td>General</td><td>Rent</td><td class="r">₹25,000</td></tr><tr><td>6 Dec</td><td>Kovur</td><td>Printer repair</td><td class="r">₹1,800</td></tr></table></div>
+      <div class="card"><h3>Renewals due <span class="sel">30 days ⌄</span></h3><div class="sub2">Customers to call</div>
+        <div class="row"><div class="grow"><b>Anita R, vehicle insurance</b><small>Due 14 Dec</small></div><span class="tag t-rl">5 days</span><span class="cta sm ghost">Call</span></div>
+        <div class="row"><div class="grow"><b>Ravi M, vehicle PUC</b><small>Due 28 Dec</small></div><span class="tag t-gl">19 days</span><span class="cta sm ghost">Call</span></div></div>
+    </div></div></div></div></div>
+</section>
+
+<section class="block" id="tickets">
+  <h2>3.4 Tickets</h2><p class="sub">The reference board, one column per status. The dark tilted card is the most overdue ticket. Filter chips sit under the search bar. A phone shows the same cards in one column (see 3.2).</p>
+  <div class="stage"><div class="desk" data-fit><div class="app"><div data-side="tickets"></div><div class="mainc"><div data-tbar cta="New ticket"></div>
+    <div class="chips"><span class="chip on">Open<b>26</b></span><span class="chip">Overdue<b>7</b></span><span class="chip">Missing documents<b>5</b></span><span class="chip">Stuck at office<b>3</b></span><span class="chip">Money due<b>9</b></span><span class="chip">All</span></div>
+    <div class="board">
+      <div class="col"><h4>New <span>6</span></h4>
+        <div class="tk"><div class="tp"><span class="tag t-blue">New</span><span class="dots">⋮</span></div><b>Voter ID</b>Photo and Aadhaar to be collected.<div class="who"><span class="av s a1">MS</span><div><b>Meena S</b><small>Customer</small></div></div><div class="ft"><span data-ic="cal">Due 14 Dec</span></div></div>
+        <div class="tk"><div class="tp"><span class="tag t-blue">New</span><span class="dots">⋮</span></div><b>PAN card</b>₹250 paid in full.<div class="who"><span class="av s a2">RM</span><div><b>Ravi M</b><small>Customer</small></div></div><div class="ft"><span data-ic="cal">Due 13 Dec</span><span class="r" data-ic="clip">1</span></div></div></div>
+      <div class="col"><h4>Documents <span>5</span></h4>
+        <div class="tk drag"><div class="tp"><span class="tag t-gold">Overdue 3 days</span><span class="dots">⋮</span></div><b>PAN card</b>Aadhaar copy is still missing.<div class="who"><span class="av s a3">AR</span><div><b>Anita R</b><small>Handled by Test Staff</small></div></div><div class="ft"><span data-ic="cal">Due 6 Dec</span><span class="r" data-ic="note">2</span><span data-ic="clip">1</span></div></div>
+        <div class="tk"><div class="tp"><span class="tag t-gold">2 of 5 received</span><span class="dots">⋮</span></div><b>Passport</b>Three documents to come.<div class="who"><span class="av s a4">KT</span><div><b>Kumar T</b><small>Handled by Test Staff</small></div></div><div class="ft"><span data-ic="cal">Due 15 Dec</span><span class="r" data-ic="clip">2</span></div></div></div>
+      <div class="col"><h4>In progress <span>9</span></h4>
+        <div class="tk"><div class="tp"><span class="tag t-red">Overdue 1 day</span><span class="dots">⋮</span></div><b>Voter ID</b>At the office for 8 days.<div class="who"><span class="av s a2">SK</span><div><b>Suresh K</b><small>Handled by Test Manager</small></div></div><div class="ft"><span data-ic="cal">Due 8 Dec</span><span class="r" data-ic="note">4</span><span data-ic="clip">2</span></div></div>
+        <div class="tk"><div class="tp"><span class="tag t-ink">In progress</span><span class="dots">⋮</span></div><b>Vehicle PUC</b>Test due today.<div class="who"><span class="av s a2">RM</span><div><b>Ravi M</b><small>Handled by Test Staff</small></div></div><div class="ft"><span data-ic="cal">Due today</span><span class="r" data-ic="clip">1</span></div></div></div>
+      <div class="col"><h4>Ready <span>4</span></h4>
+        <div class="tk"><div class="tp"><span class="tag t-green">Ready</span><span class="dots">⋮</span></div><b>Income certificate</b>Balance of ₹150 to collect.<div class="who"><span class="av s a5">LP</span><div><b>Lakshmi P</b><small>Customer</small></div></div><div class="ft"><span data-ic="cal">Due 9 Dec</span><span class="r" data-ic="clip">3</span></div></div>
+        <div class="tk"><div class="tp"><span class="tag t-green">Ready</span><span class="dots">⋮</span></div><b>Community certificate</b>Paid in full.<div class="who"><span class="av s a1">MV</span><div><b>Mani V</b><small>Customer</small></div></div><div class="ft"><span data-ic="cal">Due 9 Dec</span><span class="r" data-ic="clip">2</span></div></div></div>
+    </div></div></div></div></div>
+</section>
+
+<section class="block" id="ticket">
+  <h2>3.5 New ticket and ticket page</h2><p class="sub">New ticket is three short steps on a phone. The ticket page uses the same cards: progress, documents and history on the left, money and next steps on the right.</p>
+  <div class="phones">
+    <div class="phone"><div class="ptop"><h2>New ticket</h2><span class="sp"></span><span class="hint">Step 1 of 3</span></div><div class="scroll"><div class="steps"><i class="on"></i><i></i><i></i></div>
+      <div class="field"><label>Customer mobile</label><div class="inp focus" style="font-size:24px;font-weight:700">98765 43210</div></div>
+      <div class="card" style="margin-bottom:16px"><div class="row" style="padding:0"><span class="av a3">AR</span><div class="grow"><b>Anita R</b><small>Customer since June, 3 earlier tickets</small></div><span class="tag t-grl">Found</span></div></div><span class="cta block">Next</span></div></div>
+    <div class="phone"><div class="ptop"><h2>New ticket</h2><span class="sp"></span><span class="hint">Step 2 of 3</span></div><div class="scroll"><div class="steps"><i class="on"></i><i class="on"></i><i></i></div>
+      <div class="field"><label>Service</label><div class="inp">PAN card</div><div class="hint">Needs Aadhaar and a photo. About 7 days.</div></div>
+      <div class="grid g2" style="gap:10px"><div class="field"><label>Total charge</label><div class="inp focus">₹250</div></div><div class="field"><label>Received now</label><div class="inp">₹100</div></div></div>
+      <div class="chips" style="margin-bottom:14px"><span class="chip on">Cash</span><span class="chip">GPay or QR</span></div>
+      <div class="card" style="background:var(--gold-l)"><div class="row" style="padding-top:0"><div class="grow">Service cost</div><div class="amt">₹100</div></div><div class="row"><div class="grow">Revenue</div><div class="amt">₹150</div></div><div class="row"><div class="grow"><b>Balance due</b></div><div class="amt" style="font-size:20px">₹150</div></div></div><span class="cta block" style="margin-top:14px">Next</span></div></div>
+    <div class="phone"><div class="ptop"><div><div class="hint" style="margin:0">KVR-0042</div><h2>PAN card, Anita R</h2></div><span class="sp"></span><span class="tag t-red">3d late</span></div><div class="scroll">
+      <div class="grid g2" style="gap:10px;margin-bottom:12px"><span class="cta ghost block" style="padding:13px">Call</span><span class="cta block" style="padding:13px">Mark ready</span></div>
+      <div class="card" style="background:var(--gold-l);margin-bottom:12px"><div class="hint" style="margin:0">Balance due</div><div class="big" style="font-size:36px;margin:4px 0 8px">₹150</div><div class="row"><div class="grow">Charge and collected</div><div class="amt">₹250, ₹100</div></div><span class="cta block" style="padding:13px;margin-top:6px">Take payment</span></div>
+      <div class="card" style="margin-bottom:12px"><h3>Documents</h3><div class="row"><span class="tag t-grl">Received</span><div class="grow">Aadhaar</div><span class="cta sm ghost">Open</span></div><div class="row"><span class="tag t-gl">Missing</span><div class="grow">Photo</div><span class="cta sm ghost">Upload</span></div></div>
+      <div class="card"><h3>History</h3><div class="tl" style="margin-top:8px"><div class="now">In progress<small>Today, 10:12 am</small></div><div>Documents pending<small>8 Dec</small></div></div></div></div><div data-dock="tickets"></div></div>
+  </div>
+  <div class="stage"><div class="desk" data-fit><div class="app"><div data-side="tickets"></div><div class="mainc"><div data-tbar></div>
+    <div class="pagehd"><div><div class="cap">Tickets, KVR-0042</div><h1>PAN card for Anita R</h1></div><span class="sp"></span><span class="cta ghost">Call 98765 43210</span><span class="cta">Mark ready</span></div>
+    <div class="cards" style="grid-template-columns:1.5fr 1fr;align-items:start">
+      <div class="cards">
+        <div class="card"><h3>Progress <span class="tag t-red">Overdue 3 days</span></h3><div class="sub2">Handled by Test Staff</div><div class="steps" style="margin:4px 0 8px"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--mute)"><span>New</span><span>Documents</span><span style="color:var(--text);font-weight:800">In progress</span><span>Submitted</span><span>Ready</span></div></div>
+        <div class="card"><h3>Documents <span class="hint" style="margin:0">Customer agreed on 8 Dec</span></h3><div class="row"><span class="tag t-grl">Received</span><div class="grow"><b>Aadhaar card</b><small>Copy uploaded, opened 2 times</small></div><span class="cta sm ghost">Open</span></div><div class="row"><span class="tag t-gl">Missing</span><div class="grow"><b>Passport photo</b><small>Not received</small></div><span class="cta sm ghost">Upload</span></div></div>
+        <div class="card"><h3>History</h3><div class="tl" style="margin-top:10px"><div class="now">In progress<small>9 Dec, 10:12 am, Test Staff</small></div><div>Documents pending, "Photo missing"<small>8 Dec, 6:40 pm, Test Staff</small></div></div></div></div>
+      <div class="cards">
+        <div class="card" style="background:var(--gold-l)"><h3>Money</h3><div class="sub2">Balance due</div><div class="big" style="font-size:42px;margin-bottom:10px">₹150</div><div class="row"><div class="grow">Total charge</div><div class="amt">₹250</div></div><div class="row"><div class="grow">Collected</div><div class="amt">₹100</div></div><div class="row"><div class="grow">Service cost</div><div class="amt">₹100</div></div><div class="row"><div class="grow">Revenue</div><div class="amt">₹150</div></div><span class="cta block" style="margin-top:8px;padding:13px">Take payment</span></div>
+        <div class="card"><h3>Change status</h3><div class="chips" style="margin:6px 0 12px"><span class="chip">Documents pending</span><span class="chip on">In progress</span><span class="chip">Submitted</span><span class="chip">Ready</span></div><div class="field"><label>Note (needed to cancel or reject)</label><div class="inp">Add a note</div></div><span class="cta sm red">Cancel or reject</span></div></div></div>
+  </div></div></div></div>
+</section>
+
+<section class="block" id="money">
+  <h2>3.6 Day book and Closing</h2><p class="sub">Four number cards on top. The cash maths is drawn as a small waterfall so staff see why the expected number is what it is.</p>
+  <div class="stage"><div class="desk" data-fit><div class="app"><div data-side="book"></div><div class="mainc"><div data-tbar cta="Add entry"></div>
+    <div class="pagehd"><h1>Day book</h1><span class="cap">Wednesday 9 December, Kovur</span><span class="sp"></span><div class="seg"><span class="on">Day book</span><span>Closing</span></div></div>
+    <div class="cards g4"><div class="card" style="background:var(--ink);color:#fff"><div class="sub2" style="color:#9AA0BC;margin:0">Cash that should be in the drawer</div><div class="big">₹8,420</div></div><div class="card"><div class="sub2" style="margin:0">Cash received</div><div class="big">₹4,120</div></div><div class="card"><div class="sub2" style="margin:0">GPay and QR received</div><div class="big">₹1,060</div></div><div class="card"><div class="sub2" style="margin:0">Shop income</div><div class="big">₹3,980</div></div></div>
+    <div class="cards" style="grid-template-columns:1.7fr 1fr;align-items:start">
+      <div class="card"><h3>Entries <span class="sel">38 today</span></h3><table class="tb" style="margin-top:6px"><tr><th>Time</th><th>Item</th><th>Paid by</th><th class="r">Amount</th></tr><tr><td>10:42</td><td>Xerox</td><td>Cash</td><td class="r in">+₹40</td></tr><tr><td>10:31</td><td>Money transfer, 5,500 and 60 charge</td><td>Cash</td><td class="r in">+₹5,560</td></tr><tr><td>10:12</td><td>Colour print</td><td>GPay or QR</td><td class="r">₹30</td></tr><tr><td>09:48</td><td>Expense, tea</td><td>Cash</td><td class="r out">−₹60</td></tr></table></div>
+      <div class="card"><h3>Add entry</h3><div class="chips" style="margin:8px 0 12px"><span class="chip on">Sale</span><span class="chip">Transfer</span><span class="chip">AEPS</span><span class="chip">Expense</span></div><div class="field"><label>Item</label><div class="inp">Xerox</div></div><div class="field"><label>Amount</label><div class="inp focus">₹40</div></div><span class="cta block" style="padding:13px">Add entry</span></div>
+    </div></div></div></div></div>
+  <div class="stage"><div class="desk" data-fit><div class="app"><div data-side="closing"></div><div class="mainc"><div data-tbar></div>
+    <div class="pagehd"><h1>Closing</h1><span class="cap">Wednesday 9 December, Kovur</span><span class="sp"></span><div class="seg"><span>Day book</span><span class="on">Closing</span></div></div>
+    <div class="cards g2">
+      <div class="card"><h3>Expected cash</h3><div class="sub2">Opening cash plus received, minus given out</div><div id="c-fall" style="height:230px"></div></div>
+      <div class="card"><h3>Count the cash</h3><div class="field" style="margin-top:8px"><label>Cash you counted</label><div class="inp focus" style="font-size:28px;font-weight:800">₹8,300</div></div><div class="banner b-err">₹120 short. Add a note to close the day.</div><div class="field" style="margin:12px 0"><label>Note (needed because it does not match)</label><div class="inp">Customer paid ₹120 less, will bring tomorrow</div></div><span class="cta block" style="padding:13px">Close the day</span></div>
+      <div class="card"><h3>After closing</h3><div class="row"><div class="grow">Hand to owner</div><div class="amt" style="font-size:22px">₹5,300</div></div><div class="row"><div class="grow">Stays in the drawer</div><div class="amt">₹3,000</div></div></div>
+      <div class="card"><h3>Wallets</h3><div class="row"><div class="grow"><b>Money transfer</b><small>₹40,000 at start, ₹34,400 at end</small></div><div class="amt">−₹5,600</div></div><div class="row"><div class="grow"><b>AEPS</b><small>₹5,000 at start, ₹1,200 at end</small></div><span class="tag t-rl">Low</span></div></div>
+    </div></div></div></div></div>
+  <div class="phones"><div class="phone"><div class="ptop"><h2>Day book</h2><span class="sp"></span><span class="sel">Today ⌄</span></div><div class="scroll"><div class="card" style="background:var(--ink);color:#fff;margin-bottom:12px"><div class="sub2" style="color:#9AA0BC;margin:0">Cash in the drawer</div><div class="big" style="font-size:38px;margin:4px 0">₹8,420</div><div class="sub2" style="color:#9AA0BC;margin:0">GPay and QR ₹1,060, income ₹3,980</div></div>
+    <div class="card"><div class="row" style="padding-top:0"><div class="grow"><b>Xerox</b><small>10:42, cash</small></div><div class="amt in">+₹40</div></div><div class="row"><div class="grow"><b>Money transfer</b><small>10:31, cash</small></div><div class="amt in">+₹5,560</div></div><div class="row"><div class="grow"><b>Colour print</b><small>10:12, GPay or QR</small></div><div class="amt">₹30</div></div></div></div><div data-dock="book"></div></div>
+    <div class="phone"><div class="veil"></div><div class="ptop"><h2>Day book</h2></div><div class="sheet"><h3 style="margin-bottom:12px;font-size:19px">Add entry</h3><div class="chips" style="flex-wrap:nowrap;overflow:hidden;margin-bottom:12px"><span class="chip on">Sale</span><span class="chip">Transfer</span><span class="chip">AEPS</span><span class="chip">Expense</span></div><div class="field"><label>Item</label><div class="inp">Xerox</div></div><div class="field"><label>Amount</label><div class="inp focus" style="font-size:26px;font-weight:800">₹40</div></div><div class="chips" style="margin-bottom:16px"><span class="chip on">Cash</span><span class="chip">GPay or QR</span></div><span class="cta block">Add entry</span></div></div>
+    <div class="phone"><div class="ptop"><h2>Closing</h2></div><div class="scroll"><div class="card" style="margin-bottom:12px"><div class="row" style="padding-top:0"><div class="grow">Opening cash</div><div class="amt">₹3,000</div></div><div class="row"><div class="grow">Cash received</div><div class="amt in">+₹9,120</div></div><div class="row"><div class="grow">Cash given out</div><div class="amt out">−₹3,700</div></div><div class="row"><div class="grow"><b>Should be</b></div><div class="amt" style="font-size:22px">₹8,420</div></div></div><div class="field"><label>Cash you counted</label><div class="inp focus" style="font-size:28px;font-weight:800">₹8,300</div></div><div class="banner b-err" style="margin-bottom:12px">₹120 short. Add a note.</div><span class="cta block">Close the day</span></div><div data-dock="home"></div></div></div>
+</section>
+
+<section class="block" id="attendance">
+  <h2>3.7 Attendance and leave</h2><p class="sub">The heat-map from the reference, with meaning: green on time, gold late, red absent, grey off. Phone: one clear check-in card. Shop screen: a large QR on deep peacock with a countdown.</p>
+  <div class="stage"><div class="desk" data-fit><div class="app"><div data-side="attendance"></div><div class="mainc"><div data-tbar></div>
+    <div class="pagehd"><h1>Attendance</h1><span class="cap">Kovur, last 14 days</span><span class="sp"></span><div class="seg"><span>Day</span><span class="on">14 days</span><span>Leave</span></div></div>
+    <div class="card"><div id="heat2"></div><div class="legend"><span><i style="background:var(--green)"></i>On time</span><span><i style="background:var(--gold)"></i>Late</span><span><i style="background:var(--red)"></i>Absent</span><span><i style="background:var(--leave)"></i>On leave</span><span><i style="background:var(--off)"></i>Weekly off or holiday</span></div></div>
+    <div class="cards g2"><div class="card"><h3>Today</h3><table class="tb" style="margin-top:6px"><tr><th>Name</th><th>In</th><th>Out</th><th></th></tr><tr><td>Test Staff</td><td>9:02</td><td>Not yet</td><td><span class="tag t-grl">On time</span></td></tr><tr><td>Test Manager</td><td>9:24</td><td>Not yet</td><td><span class="tag t-gl">Late 14 min</span></td></tr><tr><td>Meena</td><td>Not yet</td><td>Not yet</td><td><span class="cta sm ghost">Correct</span></td></tr></table></div>
+      <div class="card"><h3>Leave requests</h3><div class="sub2">The owner approves</div><div class="row"><div class="grow"><b>Meena, 14 to 15 Dec</b><small>Manager recommends</small></div><span class="cta sm">Approve</span><span class="cta sm ghost">Reject</span></div><div class="row"><div class="grow"><b>Ravi, 20 Dec</b><small>1 day</small></div><span class="cta sm">Approve</span><span class="cta sm ghost">Reject</span></div></div></div>
+  </div></div></div></div>
+  <div class="stage"><div class="desk" data-fit style="display:grid;place-items:center;height:620px;text-align:center;color:#fff"><div><img data-mark style="height:64px" alt=""><h1 style="font-size:36px;margin:10px 0 24px">Scan to check in or out</h1><div style="display:flex;gap:56px;align-items:center;justify-content:center"><div class="qr" id="qr"></div><div style="text-align:left"><div style="opacity:.8;font-size:15px">This code changes in</div><div style="font-size:78px;font-weight:800;line-height:1.1;letter-spacing:-.04em">0:42</div><div style="width:240px;height:6px;border-radius:3px;background:rgba(255,255,255,.2)"><i style="display:block;width:70%;height:100%;border-radius:3px;background:var(--gold)"></i></div><p style="margin-top:26px;opacity:.8">Checked in today</p><div style="font-size:34px;font-weight:800">4 of 5</div></div></div><p style="margin-top:22px;opacity:.7;font-size:13px">Shop screen. The picture is not a real code.</p></div></div></div>
+  <div class="phones"><div class="phone"><div class="ptop"><h2>Attendance</h2></div><div class="scroll"><div class="card" style="text-align:center;padding:24px 16px"><div class="hint" style="margin:0">Wednesday 9 December, shift 9:00 to 6:00</div><div style="font-size:54px;font-weight:800;letter-spacing:-.04em;margin:6px 0">9:02<span style="font-size:18px"> am</span></div><div class="banner b-ok" style="justify-content:center">Checked in, on time</div><span class="cta block" style="margin-top:16px">Scan to check out</span><p class="hint" style="margin-top:10px">Point the camera at the shop screen. Your location is checked.</p></div>
+    <div class="card" style="margin-top:12px"><h3>This week</h3><div class="hm" style="grid-template-columns:repeat(7,1fr);text-align:center;margin-top:8px"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span><b class="hok"></b><b class="hok"></b><b class="hy"></b><b class="hok"></b><b class="hok"></b><b class="hok"></b><b class="hg"></b></div></div></div><div data-dock="more"></div></div>
+    <div class="phone"><div class="ptop"><h2>Leave</h2></div><div class="scroll"><div class="card" style="background:var(--ink);color:#fff;margin-bottom:12px"><div class="sub2" style="color:#9AA0BC;margin:0">Leave left this year</div><div class="big" style="margin-top:4px">9 <span style="font-size:17px;color:#9AA0BC;font-weight:600">of 12 days</span></div></div>
+      <div class="card" style="margin-bottom:12px"><h3>Apply</h3><div class="grid g2" style="gap:10px;margin-top:8px"><div class="field"><label>From</label><div class="inp">14 Dec</div></div><div class="field"><label>To</label><div class="inp">15 Dec</div></div></div><div class="field"><label>Reason</label><div class="inp">Family function</div></div><span class="cta block" style="padding:13px">Send request</span></div>
+      <div class="card"><h3>My requests</h3><div class="row"><div class="grow"><b>9 to 10 Dec, 2 days</b><small>Manager recommends</small></div><span class="tag t-gl">Waiting</span></div></div></div><div data-dock="more"></div></div></div>
+</section>
+
+<section class="block" id="setup">
+  <h2>3.8 Staff, services, branches, password</h2><p class="sub">The same cards and tags. Salary has its own tab, so a manager never sees it.</p>
+  <div class="stage"><div class="desk" data-fit><div class="app"><div data-side="staff"></div><div class="mainc"><div data-tbar cta="Add staff"></div>
+    <div class="cards g4">
+      <div class="card" style="text-align:center"><span class="av l a3" style="margin:0 auto 10px">TO</span><b>Test Owner</b><div class="hint">Owner</div><span class="tag t-grl" style="margin-top:8px">Checked in</span></div>
+      <div class="card" style="text-align:center"><span class="av l a2" style="margin:0 auto 10px">TM</span><b>Test Manager</b><div class="hint">Branch manager, Kovur</div><span class="tag t-gl" style="margin-top:8px">Late 14 min</span></div>
+      <div class="card" style="text-align:center"><span class="av l a1" style="margin:0 auto 10px">TS</span><b>Test Staff</b><div class="hint">Counter staff, Kovur</div><span class="tag t-grl" style="margin-top:8px">Checked in</span></div>
+      <div class="card" style="text-align:center;opacity:.55"><span class="av l a4" style="margin:0 auto 10px">TP</span><b>Temp Person</b><div class="hint">Temporary, Kovur</div><span class="tag t-soft" style="margin-top:8px">Disabled</span></div></div>
+    <div class="card"><div style="display:flex;gap:18px;align-items:center"><span class="av l a1">TS</span><div style="flex:1"><h2 style="font-size:23px">Test Staff</h2><div class="hint">Counter staff at Kovur, joined 1 October 2026, staff code TS-01</div></div><span class="cta sm ghost">ID card</span><span class="cta sm ghost">Reset phone</span></div>
+      <div class="seg" style="margin:16px 0;background:var(--bg)"><span class="on">Overview</span><span>Performance</span><span>Job details</span><span>Salary</span></div>
+      <div class="cards g4"><div><div class="hint" style="margin:0">Tickets handled</div><div class="big">42</div></div><div><div class="hint" style="margin:0">Pending</div><div class="big">6</div></div><div><div class="hint" style="margin:0">Overdue</div><div class="big out">2</div></div><div><div class="hint" style="margin:0">Cash mismatches, 30 days</div><div class="big">1</div></div></div></div>
+  </div></div></div></div>
+  <div class="stage"><div class="desk" data-fit><div class="app"><div data-side="settings"></div><div class="mainc"><div data-tbar cta="Add service"></div>
+    <div class="cards" style="grid-template-columns:1.5fr 1fr;align-items:start"><div class="card"><h3>Services <span class="sel">16 services</span></h3><table class="tb" style="margin-top:6px"><tr><th>Name</th><th>Category</th><th>Type</th><th class="r">Cost</th><th class="r">Days</th></tr><tr><td><b>PAN card</b></td><td>Government</td><td><span class="tag t-ink">Ticket</span></td><td class="r">₹100</td><td class="r">7</td></tr><tr><td><b>Xerox</b></td><td>Counter</td><td><span class="tag t-bl">Quick sale</span></td><td class="r">Not set</td><td class="r">Not set</td></tr><tr><td><b>Vehicle PUC</b></td><td>Vehicle</td><td><span class="tag t-ink">Ticket</span></td><td class="r">₹60</td><td class="r">1</td></tr></table></div>
+      <div class="card"><h3>Edit PAN card <span class="hint" style="margin:0">Close</span></h3><div class="field" style="margin-top:8px"><label>Name</label><div class="inp">PAN card</div></div><div class="grid g2" style="gap:10px"><div class="field"><label>Actual cost</label><div class="inp">₹100</div></div><div class="field"><label>Expected days</label><div class="inp">7</div></div></div><div style="display:flex;gap:10px"><span class="cta sm">Save changes</span><span class="cta sm ghost">Disable</span></div></div></div>
+    <div class="cards g3"><div class="card"><h3>Branch: Kovur <span class="tag t-grl">Active</span></h3><div class="banner b-warn" style="margin:8px 0 12px">Shop location is not set, so staff cannot check in.</div><span class="cta sm ghost">Use my location in the shop</span></div>
+      <div class="card"><h3>Change password</h3><div class="field" style="margin-top:8px"><label>New password</label><div class="inp focus">••••••••••••</div><div class="hint">At least 10 characters, not only numbers.</div></div><span class="cta block" style="padding:13px">Save new password</span></div>
+      <div class="card"><h3>Add staff</h3><div class="field" style="margin-top:8px"><label>Full name</label><div class="inp">Meena S</div></div><span class="cta block" style="padding:13px">Add staff</span></div></div>
+  </div></div></div></div>
+</section>
+
+<section class="block" id="states">
+  <h2>4. Empty, loading and error</h2><p class="sub">Today these say plain things like "No tickets here." New: say what to do next.</p>
+  <div class="grid g4" style="color:var(--text)">
+    <div class="card empty"><div class="ic" data-ic="cal"></div><b>No tickets yet</b>Create the first ticket for today.<br><span class="cta sm" style="margin-top:12px">New ticket</span></div>
+    <div class="card empty"><div class="ic" data-ic="note"></div><b>No entries today</b>Sales and expenses you add will show here.</div>
+    <div class="card"><h3>Loading</h3><div class="sk" style="width:60%"></div><div class="sk"></div><div class="sk" style="width:80%"></div></div>
+    <div class="card"><h3>Problems</h3><div class="banner b-err" style="margin-top:8px">The document store is full. Tell the owner.</div><div class="banner b-warn" style="margin-top:8px">No internet. Showing the last saved screen.</div></div>
+  </div>
+</section>
+
+<section class="block" id="decide">
+  <h2>5. What I need from you</h2>
+  <div class="grid g2">
+    <div class="spec"><h3>1. Is this the reference?</h3><p>Compare section 3.2 with your reference. Tell me what is different from what you expected, by section number.</p></div>
+    <div class="spec"><h3>2. Colours</h3><p>Light mode: peacock, bronze and ink. Dark mode: peacock feather colours. Red or coral only for problems. Use the switch at the top right to compare.</p></div>
+    <div class="spec"><h3>3. Logo file</h3><p>I removed the logo's blue background. It sits best on dark surfaces. Send the original without a background if you have it.</p></div>
+    <div class="spec"><h3>4. Approve to build</h3><p>After your yes: (1) sidebar, top bar, colours and logo for every page, (2) Overview and Tickets, (3) Day book and Closing, (4) Attendance and Staff, (5) setup pages and empty states. The database stays unchanged.</p></div>
+  </div>
+</section>
+</div>
+
+<script>
+const LOGO='{{LOGODOC}}',MARK='{{MARKDOC}}';
+const IC={
+ grid:'<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+ ticket:'<path d="M4 8a2 2 0 002-2h12a2 2 0 002 2v2a2 2 0 000 4v2a2 2 0 00-2 2H6a2 2 0 00-2-2v-2a2 2 0 000-4z"/>',
+ book:'<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',users:'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.500 3-6 6-6s6 2.500 6 6M16 5a3 3 0 010 6M18 14c2 .7 3 2.500 3 5"/>',
+ gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',more:'<circle cx="5" cy="12" r="1.500"/><circle cx="12" cy="12" r="1.500"/><circle cx="19" cy="12" r="1.500"/>',
+ home:'<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',bell:'<path d="M6 17V11a6 6 0 0112 0v6l2 2H4zM10 21h4"/>',
+ filter:'<path d="M4 7h16M7 12h10M10 17h4"/>',moon:'<path d="M20 14.500A8 8 0 019.500 4a8 8 0 1010.500 10.500z"/>',cal:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>',clip:'<path d="M20 11l-8 8a5 5 0 01-7-7l8-8a3.500 3.500 0 015 5l-8 8a2 2 0 01-3-3l7-7"/>',note:'<path d="M4 5h16v11H9l-5 4z"/>'};
+const ic=(n)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[n]}</svg>`;
+const mem=[['a1','MS','Meena S','Counter staff','var(--blue)'],['a2','RM','Ravi M','Counter staff','var(--blue)'],['a3','TM','Test Manager','Branch manager','var(--c2)']];
+const side=(on)=>{const it=(k,n,l,c)=>`<div class="nv ${on===k?'on':''}">${ic(n)}${l}${c?`<span class="n">${c}</span>`:''}</div>`;
+ return `<aside class="side"><div class="sb main"><div class="brand"><img src="${MARK}" alt="">RithikaHub</div>${it('overview','grid','Overview')}${it('tickets','ticket','Tickets',7)}${it('book','book','Day book')}${it('closing','lock','Closing')}${it('attendance','clock','Attendance')}${it('staff','users','Staff')}${it('settings','gear','Settings')}
+ <div class="tm"><h4>Team at Kovur <i>›</i></h4>${mem.map(m=>`<div class="mem"><span class="av s ${m[0]}">${m[1]}</span><div><b>${m[2]}</b><small>${m[3]}</small></div><span class="dot" style="margin-left:auto;background:${m[4]}"></span></div>`).join('')}</div></div>
+ <div class="promo"><b>Kovur has not closed today</b><small>Count the cash and close the day before 7 pm.</small><span>Close the day</span></div></aside>`};
+const tbar=(cta)=>`<div class="tbar"><div class="search">${ic('search')}Search tickets, customers or mobile numbers<span class="fl">${ic('filter')}</span></div><div class="circ mode-btn" title="Light or dark">${ic('moon')}</div><div class="circ">${ic('bell')}<i></i></div><div class="cta">+ ${cta||'New ticket'}</div></div>`;
+const dock=(on)=>{const b=(k,n)=>`<div class="dk ${on===k?'on':''}">${ic(n)}</div>`;return `<div class="dock">${b('home','home')}${b('tickets','ticket')}<div class="dk plus">+</div>${b('book','book')}${b('more','more')}</div>`};
+document.querySelectorAll('[data-side]').forEach(e=>e.outerHTML=side(e.dataset.side));
+document.querySelectorAll('[data-tbar]').forEach(e=>e.outerHTML=tbar(e.getAttribute('cta')));
+document.querySelectorAll('[data-dock]').forEach(e=>e.outerHTML=dock(e.dataset.dock));
+document.querySelectorAll('[data-logo]').forEach(e=>e.src=LOGO);document.querySelectorAll('[data-mark]').forEach(e=>e.src=MARK);
+document.querySelectorAll('[data-ic]').forEach(e=>{const t=e.textContent;e.innerHTML=ic(e.dataset.ic)+(t?`<span style="margin-left:5px">${t}</span>`:'');if(e.classList.contains('ic')||e.classList.contains('circ'))e.style.display='grid'});
+
+let sd=5;const rnd=()=>(sd=(sd*9301+49297)%233280)/233280;
+function area(id,W,H,small){const el=document.getElementById(id);if(!el)return;const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+ const A=[12,10,14,9,12,15,11],B=[9,13,8,12,10,6,9],C=[4,5,6,3,5,5,3];const L=26,R=6,T=6,Bt=22,max=40;
+ const x=i=>L+i*(W-L-R)/6,y=v=>T+(H-T-Bt)*(1-v/max);let g='';
+ [0,10,20,30,40].forEach(v=>g+=`<text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="10.5" fill="#A9AEC0">${v}</text>`);
+ days.forEach((d,i)=>g+=`<text x="${x(i)}" y="${H-5}" text-anchor="middle" font-size="10.5" fill="#A9AEC0">${d}</text>`);
+ const top1=A.map((v,i)=>[x(i),y(v)]),top2=A.map((v,i)=>[x(i),y(v+B[i])]),top3=A.map((v,i)=>[x(i),y(v+B[i]+C[i])]);
+ const poly=(up,lo)=>up.map((p,i)=>`${i?'L':'M'}${p[0]} ${p[1]}`).join(' ')+lo.slice().reverse().map(p=>` L${p[0]} ${p[1]}`).join('')+'Z';
+ const base=A.map((v,i)=>[x(i),y(0)]);
+ g+=`<path d="${poly(top3,top2)}" style="fill:var(--c3)"/><path d="${poly(top2,top1)}" style="fill:var(--c2)"/><path d="${poly(top1,base)}" style="fill:var(--c1)"/>`;
+ const i=4,hx=x(i);g+=`<line x1="${hx}" x2="${hx}" y1="${T}" y2="${y(0)}" style="stroke:var(--strong)" stroke-dasharray="3 3"/><circle cx="${hx}" cy="${top3[i][1]}" r="4" style="fill:var(--tip);stroke:var(--strong)" stroke-width="2"/>`;
+ if(!small)g+=`<g transform="translate(${hx-122},${T+14})"><rect width="112" height="66" rx="12" style="fill:var(--tip);stroke:var(--line)"/><circle cx="14" cy="18" r="3.5" style="fill:var(--c1)"/><text x="24" y="22" font-size="11.5" font-weight="600" style="fill:var(--text)">Tickets - ${A[i]}</text><circle cx="14" cy="36" r="3.5" style="fill:var(--c2)"/><text x="24" y="40" font-size="11.5" font-weight="600" style="fill:var(--text)">Counter - ${B[i]}</text><circle cx="14" cy="54" r="3.5" style="fill:var(--c3)"/><text x="24" y="58" font-size="11.5" font-weight="600" style="fill:var(--text)">Transfers - ${C[i]}</text></g>`;
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%" role="img" aria-label="Revenue by source this week: tickets, counter sales, money transfers">${g}</svg>`}
+area('c-area',388,236);area('c-area-m',320,130,true);
+function heat(id,rows,cols,labelW){const el=document.getElementById(id);if(!el)return;el.style.gridTemplateColumns=`${labelW}px repeat(${cols},1fr)`;el.classList.add('hm');
+ const d=['26','27','28','29','30','1','2','3','4','5','6','7','8','9'].slice(14-cols);let h='<span></span>'+d.map(x=>`<span style="text-align:center">${x}</span>`).join('');
+ rows.forEach((n,r)=>{h+=`<span style="color:var(--text);font-weight:600">${n}</span>`;for(let c=0;c<cols;c++){const off=(c+r)%7===6,v=rnd();h+=`<b class="${off?'hg':v<.7?'hok':v<.86?'hy':v<.95?'hr':'hb'}"></b>`}});el.innerHTML=h}
+heat('heat',['Staff','Manager','Meena','Ravi'],14,58);heat('heat2',['Test Owner','Test Manager','Test Staff','Meena','Ravi'],14,110);
+(function(){const el=document.getElementById('c-branch');if(!el)return;const W=420,H=200,L=40,R=10,T=8,B=22,max=9000,x=i=>L+i*(W-L-R)/29,y=v=>T+(H-T-B)*(1-v/max);let g='';
+ [0,3000,6000,9000].forEach(v=>g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" style="stroke:var(--line)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="10.5" fill="#A9AEC0">${v?'₹'+v/1000+'k':'0'}</text>`);
+ const base=[...Array(30)].map((_,i)=>6200+rnd()*2400+i*40);[[base.map(v=>v*.55),'var(--c1)'],[base.map(v=>v*.4+rnd()*500),'var(--c2)'],[base.map(v=>v*.27+rnd()*300),'var(--c3)']].forEach(([d,c])=>{g+=`<path d="${d.map((v,i)=>`${i?'L':'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' ')}" fill="none" style="stroke:${c}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(29)}" cy="${y(d[29])}" r="4.5" style="fill:var(--tip);stroke:${c}" stroke-width="2.5"/>`});
+ [[0,'30 days ago'],[29,'Today']].forEach(([i,l])=>g+=`<text x="${x(i)}" y="${H-4}" text-anchor="${i?'end':'start'}" font-size="10.5" fill="#A9AEC0">${l}</text>`);
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%" role="img" aria-label="Net profit by branch">${g}</svg>`})();
+(function(){const el=document.getElementById('pipe');if(!el)return;const p=[['New',6,'var(--c3)'],['Documents',5,'var(--c2)'],['In progress',6,'var(--strong)'],['At office',3,'var(--office)'],['Ready',4,'var(--c1)'],['Overdue',7,'var(--red)']];
+ el.innerHTML=`<div style="display:flex;gap:4px;height:22px">${p.map(x=>`<div style="flex:${x[1]};background:${x[2]};border-radius:11px"></div>`).join('')}</div><div style="display:flex;gap:4px;margin-top:10px">${p.map(x=>`<div style="flex:${x[1]};font-size:12px;color:var(--mute);overflow:hidden;white-space:nowrap"><b style="color:var(--text);font-size:15px">${x[1]}</b> ${x[0]}</div>`).join('')}</div>`})();
+(function(){const el=document.getElementById('c-fall');if(!el)return;const W=440,H=230,T=26,B=36,L=8,max=14000,y=v=>T+(H-T-B)*(1-v/max);
+ const it=[['Opening',0,3000,'#A9B8B8','₹3,000'],['Received',3000,12120,'var(--c1)','+₹9,120'],['Given out',8420,12120,'var(--red)','−₹3,700'],['Should be',0,8420,'var(--strong)','₹8,420']];const bw=76,gap=(W-L*2-bw*4)/3;let g='';
+ it.forEach((d,i)=>{const x=L+i*(bw+gap),yt=y(Math.max(d[1],d[2])),yb=y(Math.min(d[1],d[2]));g+=`<rect x="${x}" y="${yt}" width="${bw}" height="${yb-yt}" rx="12" style="fill:${d[3]}"/><text x="${x+bw/2}" y="${yt-8}" text-anchor="middle" font-size="13" font-weight="800" style="fill:var(--text)">${d[4]}</text><text x="${x+bw/2}" y="${H-12}" text-anchor="middle" font-size="12" style="fill:var(--mute)">${d[0]}</text>`;
+  if(i<3){const nx=L+(i+1)*(bw+gap),ly=y(i===0?3000:i===1?12120:8420);g+=`<line x1="${x+bw}" x2="${nx}" y1="${ly}" y2="${ly}" stroke="#A9AEC0" stroke-dasharray="3 3"/>`}});
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%" role="img" aria-label="Opening 3000, plus 9120 received, minus 3700 given out, should be 8420">${g}</svg>`})();
+(function(){const el=document.getElementById('qr');if(!el)return;let h='';for(let r=0;r<21;r++)for(let c=0;c<21;c++){let on;const k=(r<7&&c<7)||(r<7&&c>13)||(r>13&&c<7);if(k){const rr=r>13?r-14:r,cc=c>13?c-14:c;on=rr===0||rr===6||cc===0||cc===6||(rr>1&&rr<5&&cc>1&&cc<5)}else on=rnd()>.5;h+=`<i class="${on?'':'w'}"></i>`}el.innerHTML=h})();
+function setMode(m){document.documentElement.classList.toggle('dark',m==='dark');document.querySelectorAll('.modes button').forEach(b=>b.classList.toggle('on',b.dataset.mode===m))}
+document.querySelectorAll('.modes button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+document.querySelectorAll('.mode-btn').forEach(b=>b.addEventListener('click',()=>setMode(document.documentElement.classList.contains('dark')?'light':'dark')));
+function fit(){document.querySelectorAll('[data-fit]').forEach(d=>{const st=d.parentElement,k=Math.min(1,st.clientWidth/1200);d.style.transform=`scale(${k})`;st.style.height=(d.offsetHeight*k)+'px'})}
+window.addEventListener('resize',fit);window.addEventListener('load',fit);setTimeout(fit,150);
+</script>
+</body>
+</html>

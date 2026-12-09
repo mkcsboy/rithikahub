@@ -2,9 +2,10 @@ import Link from '@/lib/link';
 import { IncomeChart } from '@/lib/chart';
 import { rs, today, type Summary } from '@/lib/day';
 import { Icon } from '@/lib/icons';
+import { clock, myDay } from './attendance/today';
 import { t } from '@/lib/messages';
 import { requireUser } from '@/lib/session';
-import { due, type Ticket } from '@/lib/tickets';
+import { day, due, type Ticket } from '@/lib/tickets';
 import { Flash } from '@/lib/ui';
 
 type Closing = { id: number; branch_id: string; business_date: string; expected_paise: number; counted_paise: number; verified_at: string | null };
@@ -24,7 +25,7 @@ export default async function Home() {
 
   const { data: branchRows, error: branchError } = await db.from('branches').select('id, name').eq('is_active', true).order('name');
   const branches = branchRows ?? [];
-  const [summaries, closings, overdue, dues, missing, leave, attendance, report] = await Promise.all([
+  const [summaries, closings, overdue, dues, missing, leave, attendance, report, openList, mineDay, balance, entryLists] = await Promise.all([
     Promise.all(branches.map((b) => db.rpc('day_summary', { branch: b.id, day: now }).single<Summary>())),
     db.from('day_closings').select('id, branch_id, business_date, expected_paise, counted_paise, verified_at')
       .gte('business_date', daysBack(30)[0]).order('id', { ascending: false }),
@@ -34,6 +35,11 @@ export default async function Home() {
     runs ? db.rpc('leave_list') : null,
     runs ? Promise.all(branches.map((b) => db.rpc('attendance_day', { branch: b.id, day: now }))) : null,
     owner ? db.rpc('report', { first_day: fortnight[0], last_day: now }) : null,
+    // the owner has the money charts; everyone else gets their own work and day
+    owner ? null : db.rpc('ticket_list', { view_name: 'open' }),
+    owner ? null : myDay(db, me.id),
+    owner ? null : db.rpc('my_leave_balance'),
+    owner ? null : Promise.all(branches.map((b) => db.rpc('day_entries', { branch: b.id, day: now }))),
   ]);
   const error = branchError ?? summaries.find((s) => s.error)?.error ?? closings.error ?? overdue.error ?? dues.error
     ?? missing.error ?? leave?.error ?? report?.error;
@@ -51,6 +57,24 @@ export default async function Home() {
   const dueList = (dues.data ?? []) as Ticket[];
   const waiting = ((leave?.data ?? []) as { profile_id: string; status: string }[])
     .filter((l) => l.status === 'pending' && l.profile_id !== me.id).length;
+
+  // work tiles for manager and staff
+  const open = ((openList?.data ?? []) as Ticket[]);
+  const stages = [
+    { label: t.boardColumns.fresh, n: open.filter((x) => x.status === 'new').length },
+    { label: t.boardColumns.documents, n: open.filter((x) => x.status === 'documents_pending').length },
+    { label: t.boardColumns.working, n: open.filter((x) => x.status === 'in_progress' || x.status === 'submitted').length },
+    { label: t.boardColumns.ready, n: open.filter((x) => x.status === 'ready').length },
+  ];
+  const stageMax = Math.max(1, ...stages.map((x) => x.n));
+  const dueSoon = [...open].filter((x) => x.status !== 'ready').sort((a, b) => a.due_date.localeCompare(b.due_date)).slice(0, 5);
+  const income = summaries.reduce((sum, x) => sum + (x.data?.income_paise ?? 0), 0);
+  const cashIn = summaries.reduce((sum, x) => sum + (x.data?.cash_in_paise ?? 0), 0);
+  const qrIn = summaries.reduce((sum, x) => sum + (x.data?.qr_paise ?? 0), 0);
+  type Entry = { id: number; kind: keyof typeof t.kinds; service_name: string | null; amount_paise: number; created_at: string; created_by_name: string | null; cancelled_at: string | null };
+  const latestEntries = (entryLists ?? []).flatMap((x) => (x.data ?? []) as Entry[])
+    .filter((e) => !e.cancelled_at).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 5);
+  const leaveLeft = (balance?.data as { allowed: number; approved: number; pending: number }[] | null)?.[0];
 
   const actions = [
     { label: t.overdueFiles, value: String((overdue.data ?? []).length), href: '/tickets?view=overdue', bad: true },
@@ -84,6 +108,68 @@ export default async function Home() {
       <h1>{t.welcome}, {me.full_name}</h1>
       <Flash error={error?.message} />
       <div className="bento">
+        {!owner && (
+          <>
+            <section className={`card tile wide${open.length ? ' tall' : ''}`}>
+              <h2 className="split">{t.ticketsInProgress} <strong className="big">{open.length}</strong></h2>
+              {!open.length ? (
+                <>
+                  <p className="muted">{t.emptyTickets}</p>
+                  <Link className="cta" href="/tickets/new">{t.newTicket}</Link>
+                </>
+              ) : stages.map((x) => (
+                <div className="meter" key={x.label}>
+                  <div><span>{x.label}</span><b>{x.n}</b></div>
+                  <i style={{ width: `${(x.n / stageMax) * 100}%` }} />
+                </div>
+              ))}
+              {(overdue.data ?? []).length > 0 && (
+                <Link className="line" href="/tickets?view=overdue"><span>{t.overdueFiles}</span><span className="tag bad">{(overdue.data ?? []).length}</span></Link>
+              )}
+            </section>
+
+            <section className="card tile">
+              <h2>{t.shopIncomeToday}</h2>
+              <strong className="big">{rs(income)}</strong>
+              <div className="mini">
+                <span>{t.cashIn}</span><b>{rs(cashIn)}</b>
+                <span>{t.qrReceived}</span><b>{rs(qrIn)}</b>
+              </div>
+            </section>
+
+            <section className="card tile checkin">
+              <h2>{t.myDay}</h2>
+              <strong className="clock-big">{mineDay ? clock(mineDay.check_out ?? mineDay.check_in) : '—'}</strong>
+              <span className={`tag ${mineDay ? 'good' : 'warn-tag'}`}>
+                {!mineDay ? t.notYetIn : mineDay.check_out ? t.inAndOut(clock(mineDay.check_in), clock(mineDay.check_out)) : t.inSince(clock(mineDay.check_in))}
+              </span>
+              {leaveLeft && <span className="muted">{t.leaveLeft}: {leaveLeft.allowed - leaveLeft.approved - leaveLeft.pending} {t.days}</span>}
+            </section>
+
+            <section className="card tile wide">
+              <h2 className="split">{t.dueSoon} <Link href="/tickets" className="more-link">{t.tickets}</Link></h2>
+              {!dueSoon.length && <p className="muted">{t.noTickets}</p>}
+              {dueSoon.map((x) => (
+                <Link className="line" key={x.id} href={`/tickets/${x.id}`}>
+                  <span>{x.service_name} <small className="muted">{x.customer_name} · {x.number}</small></span>
+                  <span className={`tag ${x.due_date < now ? 'bad' : x.due_date === now ? 'warn-tag' : ''}`}>{day(x.due_date)}</span>
+                </Link>
+              ))}
+            </section>
+
+            <section className="card tile wide">
+              <h2 className="split">{t.latestEntries} <Link href="/book" className="more-link">{t.dayBook}</Link></h2>
+              {!latestEntries.length && <p className="muted">{t.noEntries}</p>}
+              {latestEntries.map((e) => (
+                <Link className="line" key={e.id} href="/book">
+                  <span>{e.service_name ?? t.kinds[e.kind]} <small className="muted">{e.created_by_name}</small></span>
+                  <b>{rs(e.amount_paise)}</b>
+                </Link>
+              ))}
+            </section>
+          </>
+        )}
+
         {owner && (
           <section className="card tile wide tall">
             <h2>{t.income7}</h2>
