@@ -22,7 +22,7 @@ export default async function ShopScreen({ searchParams }: { searchParams: Promi
       <p>{t.scanToMark}</p>
       {shop.latitude === null && <p className="warn">{t.noLocation}</p>}
       <div className="card qrcode" dangerouslySetInnerHTML={{ __html: image }} />
-      <Refresh />
+      <Refresh serverNow={Date.now()} />
     </>
   );
 }

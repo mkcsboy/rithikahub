@@ -1,7 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { copyPath, copyProblem, saveCopy } from '@/lib/documents';
+import { copyPath, copyProblem, dropCopy, saveCopy } from '@/lib/documents';
 import { done, optional, paise, text } from '@/lib/form';
 import { t } from '@/lib/messages';
 import { requireUser } from '@/lib/session';
@@ -86,13 +86,10 @@ export async function uploadFile(form: FormData) {
   const { error } = await db.rpc('add_ticket_file', {
     ticket, document: document && Number(document), file_path: path,
   });
+  if (error) await dropCopy(path);
   done(page(form), error);
 }
 
 export async function removeFile(form: FormData) {
   await call(form, 'remove_file', { file: Number(text(form, 'id')), reason: text(form, 'reason') });
-}
-
-export async function shareLink(form: FormData) {
-  await call(form, 'share_ticket', { ticket: text(form, 'ticket'), fresh: text(form, 'fresh') === 'true' });
 }

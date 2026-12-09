@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/lib/link';
 import { rupees } from './form';
 import { t } from './messages';
 import type { server } from './supabase';

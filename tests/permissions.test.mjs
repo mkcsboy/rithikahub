@@ -528,6 +528,17 @@ test('copies expire 45 days after the work is finished; records stay; only the s
   assert.ok(history.some((e) => e.note === 'Copies deleted after 45 days: 1'));
 });
 
+test('the document store refuses to grow past 9 GB; deleted copies free their room', async () => {
+  const ticket = await newTicket(STAFF, { phone: '9000000090' });
+  await as(STAFF, 'select public.record_consent($1)', [ticket]);
+  const add = (name) => as(STAFF, 'select public.add_ticket_file($1, null, $2)', [ticket, `${ticket}/${name}`]);
+  await add('big_8900000000.pdf');
+  await assert.rejects(add('next_200000000.jpg'), /store is full/);
+  await db.query('update public.ticket_files set deleted_at = now() where ticket_id = $1', [ticket]);
+  await add('next_200000000.jpg');
+  await db.query('update public.ticket_files set deleted_at = now() where ticket_id = $1', [ticket]);
+});
+
 // ---- Step 3c: customer tracking link ----
 // The server (service_role) builds the customer's page.
 async function server(sql, params = []) {
@@ -601,7 +612,7 @@ test('attendance: fresh code, near the shop, own phone, one in and one out', asy
     as(user, 'select public.mark_attendance($1, $2, $3, $4, $5, $6)', [A, code ?? await codeNow(), way, from, lat, lng]);
 
   await codeNow(); // creates the secret
-  const stale = (await db.query(`select public.code_for(secret, floor(extract(epoch from now()) / 30)::bigint - 3) c
+  const stale = (await db.query(`select public.code_for(secret, floor(extract(epoch from now()) / 60)::bigint - 3) c
                                 from public.branch_secrets where branch_id = $1`, [A])).rows[0].c;
   await assert.rejects(mark(STAFF, 'in', { code: stale }), /code is old/);
   await assert.rejects(mark(STAFF, 'in', { lat: 13.0120 }), /metres from the shop/); // about 220 m away

@@ -9,7 +9,8 @@ Business management web app for multi-branch service centres.
 
 - Next.js (TypeScript), mobile first
 - Supabase: database, authentication, staff photos. Free plan keeps no backups: run `npm run backup`
-- Cloudflare R2 (private bucket): customer document copies; photos are made smaller before upload
+- Cloudflare R2 (private bucket): customer document copies; photos are made smaller before upload. The app refuses new copies past 9 GB stored, inside the free 10 GB
+- No paid Cloudflare plan: stay on Workers Free, which stops with an error at its limit instead of charging. Pages are not fetched ahead of a click
 - Hosting: Cloudflare
 - Currency INR; timezone Asia/Kolkata
 - English interface, with text kept in one place so other languages can be added
@@ -37,7 +38,7 @@ Business management web app for multi-branch service centres.
 - A staff member can belong to more than one branch. There can be several owners.
 - A ticket is visible to all staff in its branch, so a colleague can take it over.
 - If a branch has no manager, the owner does the manager's tasks.
-- Customers have no login. They use a private tracking link.
+- Customers have no login, no page of their own, and the app sends them no messages.
 
 ## 3. Features
 
@@ -69,11 +70,7 @@ Business management web app for multi-branch service centres.
 - Cancelling or rejecting needs a reason
 
 ### 3.4 Customer tracking and WhatsApp
-- Tracking link shows status, timeline, pending documents and balance due
-- Link allows document upload. It is hard to guess, expires, and never displays uploaded documents
-- The link lasts 60 days **[CONFIRM]**; staff can replace it. A customer can send at most 10 files per ticket, which staff check before marking received
-- First version: a button opens a ready-typed WhatsApp message
-- Later: automatic sending through the WhatsApp Business API
+Dropped by the owner (December 2026): no customer page, tracking link or WhatsApp button. Staff phone the customer themselves. Document copies are uploaded by staff only.
 
 ### 3.5 Money (staff and manager accounting)
 
@@ -138,9 +135,9 @@ Owner accounting follows the owner's own method and will be defined later.
 - Staff can add entries for today and yesterday; older days need the manager or owner **[CONFIRM]**
 
 ### 3.6 Attendance and leave
-- Shop screen shows a branch QR code that changes every 30 seconds
+- Shop screen shows a branch QR code that changes every 60 seconds
 - Staff scan from their registered phone; location is checked
-- The shop screen is a device signed in as the manager or owner. A code stays valid for up to 60 seconds
+- The shop screen is a device signed in as the manager or owner. A code stays valid for 60 to 120 seconds
 - The first phone a person uses becomes theirs; the manager or owner can reset it (logged)
 - The owner sets each shop's location and distance (default 100 m). One check-in and one check-out a day
 - Check-in and check-out use server time
@@ -192,7 +189,7 @@ Finish and test each step before starting the next. Steps 2 and 3 were swapped s
 |---|---|---|
 | 1 | Logins, branches, staff profiles, services | Each role sees only what section 2 allows |
 | 2 | Counter sales, wallets, expenses, daily closing | A test day's cash matches by hand calculation |
-| 3 | Tickets, documents, payments, dues, tracking link, WhatsApp button | A ticket goes from New to Delivered |
+| 3 | Tickets, documents, payments, dues | A ticket goes from New to Delivered |
 | 4 | QR attendance and leave | An old QR or wrong location is rejected |
 | 5 | Owner dashboard, owner accounting, renewals, branch comparison | Totals match the underlying records |
 

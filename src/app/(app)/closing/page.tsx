@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/lib/link';
 import { DayPicker, DayTabs, pickDay, rs, Totals, type DayQuery, type Summary } from '@/lib/day';
 import { rupees } from '@/lib/form';
 import { t } from '@/lib/messages';

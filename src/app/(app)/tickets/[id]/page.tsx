@@ -6,7 +6,6 @@ import { requireUser } from '@/lib/session';
 import { day, due, PayMode, type Status, type Ticket } from '@/lib/tickets';
 import { Field, Flash } from '@/lib/ui';
 import { Copies } from './copies';
-import { Share } from './share';
 import { addNote, cancelMoney, payTicket, refundTicket, setDocument, setStatus, takeTicket } from '../actions';
 
 type Money = {
@@ -63,7 +62,6 @@ export default async function TicketPage({ params, searchParams }: {
       {due(ticket) > 0 && <p className="warn">{t.notFullyReceived}</p>}
       {ticket.charged_paise < ticket.cost_paise && <p className="warn">{t.belowCost}</p>}
 
-      <Share db={db} ticket={ticket} />
 
       <h2>{t.changeStatus}</h2>
       <form action={setStatus} className="card" key={ticket.status}>

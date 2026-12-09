@@ -10,6 +10,7 @@ declare global {
     DOCUMENTS: {
       put(key: string, value: ArrayBuffer): Promise<unknown>;
       get(key: string): Promise<{ body: ReadableStream } | null>;
+      delete(key: string): Promise<void>;
     };
   }
 }
@@ -22,10 +23,15 @@ export const copyProblem = (file: File) =>
     : file.size > MAX_BYTES ? { message: t.fileTooBig }
       : null;
 
-export const copyPath = (ticket: string, file: File) => `${ticket}/${crypto.randomUUID()}.${FILE_TYPES[file.type]}`;
+export const copyPath = (ticket: string, file: File) => `${ticket}/${crypto.randomUUID()}_${file.size}.${FILE_TYPES[file.type]}`;
 
 export async function saveCopy(path: string, file: File) {
   await bucket().put(path, await file.arrayBuffer());
+}
+
+// for a file that was stored but could not be recorded: nothing would ever delete it
+export async function dropCopy(path: string) {
+  await bucket().delete(path);
 }
 
 export async function readCopy(path: string) {

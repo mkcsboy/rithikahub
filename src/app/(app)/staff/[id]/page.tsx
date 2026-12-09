@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/lib/link';
 import { notFound } from 'next/navigation';
 import { rs } from '@/lib/day';
 import { rupees, type Notice } from '@/lib/form';

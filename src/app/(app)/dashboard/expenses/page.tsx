@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/lib/link';
 import { rs, today } from '@/lib/day';
 import { done, optional, paise, text, type Notice } from '@/lib/form';
 import { t } from '@/lib/messages';

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/lib/link';
 import { today } from '@/lib/day';
 import { t } from '@/lib/messages';
 import { requireUser } from '@/lib/session';
@@ -26,18 +26,13 @@ export default async function Renewals() {
       {!rows.length && <p>{t.none}</p>}
       {rows.map((r) => (
         <div className="card" key={r.ticket_id}>
-          <strong>{r.customer_name}</strong> {r.mobile}
+          <strong>{r.customer_name}</strong> <a href={`tel:${r.mobile}`}>{r.mobile}</a>
           <div>{r.service_name}</div>
           <div className={r.renew_on < now ? 'warn' : undefined}>{t.renewOn}: {day(r.renew_on)}</div>
           <div className="muted">
             <Link href={`/tickets/${r.ticket_id}`}>{r.number}</Link>
             {` · ${r.branch_name} · ${t.statuses.delivered} ${day(r.delivered_on)}`}
           </div>
-          <p>
-            <a href={`https://wa.me/91${r.mobile}?text=${encodeURIComponent(
-              t.renewalMessage(r.customer_name, r.service_name, day(r.renew_on), r.branch_name))}`}
-              target="_blank" rel="noreferrer">{t.sendWhatsApp}</a>
-          </p>
         </div>
       ))}
     </>
