@@ -12,8 +12,13 @@ export function Refresh({ serverNow }: { serverNow: number }) {
   useEffect(() => {
     const skew = serverNow - Date.now(); // the shop computer's clock may be wrong
     let timer: ReturnType<typeof setTimeout>;
+    const minute = () => Math.floor((Date.now() + skew) / WINDOW);
+    let shown = Math.floor(serverNow / WINDOW);
+    // only when the code on screen is old, however often the screen is hidden and shown again
     const update = () => {
-      if (!document.hidden && navigator.onLine) router.refresh();
+      if (document.hidden || !navigator.onLine || minute() === shown) return;
+      shown = minute();
+      router.refresh();
     };
     const wait = () => {
       timer = setTimeout(() => {

@@ -8,7 +8,7 @@
   "compatibility_flags": ["nodejs_compat"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   // customers' document copies: private, no public address
-  "r2_buckets": [{ "binding": "DOCUMENTS", "bucket_name": "rithikahub-documents" }],
+  "r2_buckets": [{ "binding": "DOCUMENTS", "bucket_name": "rithikahub-docs-asia" }],
   // every night at 2:00 India time: delete document copies past 45 days
   "triggers": { "crons": ["30 20 * * *"] }
 }
