@@ -19,6 +19,13 @@ export async function middleware(request: NextRequest) {
     },
   );
   await supabase.auth.getUser();
+  // The app is never shown inside another site's frame; the phone's location is allowed only for the app itself.
+  response.headers.set('X-Frame-Options', 'DENY');
+  response.headers.set('Content-Security-Policy', "frame-ancestors 'none'");
+  response.headers.set('X-Content-Type-Options', 'nosniff');
+  response.headers.set('Referrer-Policy', 'same-origin');
+  response.headers.set('Strict-Transport-Security', 'max-age=31536000');
+  response.headers.set('Permissions-Policy', 'geolocation=(self), camera=(), microphone=()');
   return response;
 }
 

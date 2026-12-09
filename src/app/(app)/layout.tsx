@@ -18,6 +18,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         <Link href="/staff">{t.staff}</Link>
         <Link href="/services">{t.services}</Link>
         <Link href={`/staff/${me.id}`}>{t.myProfile}</Link>
+        <Link href="/password">{t.changePassword}</Link>
         <form action="/signout" method="post">
           <button className="plain">{t.signOut}</button>
         </form>

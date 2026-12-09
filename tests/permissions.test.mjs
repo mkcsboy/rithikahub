@@ -539,60 +539,11 @@ test('the document store refuses to grow past 9 GB; deleted copies free their ro
   await db.query('update public.ticket_files set deleted_at = now() where ticket_id = $1', [ticket]);
 });
 
-// ---- Step 3c: customer tracking link ----
-// The server (service_role) builds the customer's page.
+// ---- Helper: the server (service_role) calls the functions only it may call ----
 async function server(sql, params = []) {
   await db.exec('set role service_role');
   try { return (await db.query(sql, params)).rows; } finally { await db.exec('reset role'); }
 }
-
-test('tracking link: private, expiring, shows no names or files, customer can send copies', async () => {
-  const ticket = await newTicket(STAFF, { phone: '9000000004', paid: 100 });
-  const share = (user, fresh = false) => as(user, 'select public.share_ticket($1, $2) t', [ticket, fresh]);
-  await denied(share(OTHER));
-  const link = (await share(STAFF))[0].t;
-  assert.match(link, /^[0-9a-f]{32}$/);
-  assert.equal((await share(COLLEAGUE))[0].t, link);
-  assert.equal((await as(OTHER, 'select public.current_link($1) t', [ticket]))[0].t, null);
-
-  // neither visitors nor signed-in users can use the customer functions or read the links
-  for (const user of [null, STAFF, OWNER]) {
-    await denied(as(user, 'select public.track_ticket($1)', [link]));
-    await denied(as(user, 'select public.track_consent($1)', [link]));
-    await denied(as(user, 'select public.track_add_file($1, null, $2)', [link, `${ticket}/x.jpg`]));
-    await denied(as(user, 'select * from public.ticket_links'));
-  }
-
-  const view = async (token = link) => (await server('select public.track_ticket($1) v', [token]))[0].v;
-  let seen = await view();
-  assert.deepEqual(Object.keys(seen).sort(),
-    ['balance_paise', 'branch', 'consented', 'documents', 'due_date', 'number', 'service', 'status', 'timeline']);
-  assert.equal(Number(seen.balance_paise), rupee(400));
-  assert.equal(seen.documents.length, 2);
-  assert.equal(await view('0'.repeat(32)), null);
-
-  const doc = seen.documents[0].id;
-  const send = (path = `${ticket}/c.jpg`) => server('select public.track_add_file($1, $2, $3)', [link, doc, path]);
-  await denied(send()); // no consent yet
-  await server('select public.track_consent($1)', [link]);
-  await server('select public.track_consent($1)', [link]);
-  await denied(send(`${A}/c.jpg`));
-  await send();
-  seen = await view();
-  assert.deepEqual(seen.documents.map((d) => d.sent), [true, false]); // staff still mark it received
-  const history = await as(STAFF, 'select * from public.ticket_history($1)', [ticket]);
-  assert.equal(history.filter((h) => h.created_by_name === null).length, 2);
-  assert.equal((await as(STAFF, 'select * from public.file_list($1)', [ticket])).length, 1);
-
-  for (let i = 0; i < 9; i += 1) await send(`${ticket}/${i}.jpg`);
-  await assert.rejects(send(`${ticket}/more.jpg`), /too many/);
-
-  const next = (await share(STAFF, true))[0].t;
-  assert.notEqual(next, link);
-  assert.equal(await view(link), null);
-  await db.query('update public.ticket_links set expires_at = now() where ticket_id = $1', [ticket]);
-  assert.equal(await view(next), null);
-});
 
 // ---- Step 4a: attendance ----
 test('attendance: fresh code, near the shop, own phone, one in and one out', async () => {
@@ -881,4 +832,11 @@ test('staff performance: owner and own-branch manager only; counts and cash mism
     assert.equal(await get(user, target), null);
   }
   await denied(as(null, 'select public.staff_performance($1)', [STAFF]));
+});
+
+test('customer tracking links are gone from the database', async () => {
+  const left = await db.query(`select proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and (proname like 'track\_%' or proname in ('share_ticket', 'current_link', 'linked_ticket'))`);
+  assert.deepEqual(left.rows, []);
+  assert.equal((await db.query(`select to_regclass('public.ticket_links') t`)).rows[0].t, null);
 });

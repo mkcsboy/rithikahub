@@ -26,8 +26,10 @@ export async function createStaff(form: FormData) {
   const { db, me } = await requireUser();
   if (me.role !== 'owner') done('/staff', { message: t.notAllowed });
   const email = text(form, 'email');
+  const password = String(form.get('password'));
+  if (password.length < 10 || /^\d+$/.test(password)) done('/staff/new', { message: t.weakPassword });
   const logins = admin().auth.admin;
-  const { data, error } = await logins.createUser({ email, password: String(form.get('password')), email_confirm: true });
+  const { data, error } = await logins.createUser({ email, password, email_confirm: true });
   if (error) done('/staff/new', error);
   const target = data.user.id;
   const saved = await db.rpc('save_staff', { target, new_email: email, ...jobArgs(form) });

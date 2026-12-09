@@ -17,7 +17,7 @@ export default async function NewStaff({ searchParams }: { searchParams: Promise
       <form action={createStaff} className="card">
         <Field label={t.fullName} name="full_name" required />
         <Field label={t.email} name="email" type="email" required />
-        <Field label={t.newPassword} name="password" type="password" minLength={8} autoComplete="new-password" required />
+        <Field label={t.newPassword} name="password" type="password" minLength={10} autoComplete="new-password" required />
         <Field label={t.phone} name="phone" type="tel" />
         <JobFields job={{}} branches={branches ?? []} />
         <button>{t.add}</button>
