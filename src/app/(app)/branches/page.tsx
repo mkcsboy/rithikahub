@@ -46,9 +46,14 @@ export default async function Branches({ searchParams }: { searchParams: Promise
     <>
       <h1>{t.branches}</h1>
       <Flash {...await searchParams} />
+      <div className="cards-grid">
       {branches?.map((b) => (
-        <div className="card" key={b.id}>
-          <strong>{b.name}</strong> ({b.code}) <span className="muted">{b.is_active ? t.active : t.disabled}</span>
+        <div className={b.is_active ? 'card' : 'card cancelled'} key={b.id}>
+          <h2 className="split branch-head">
+            <span>{b.name} <span className="muted">{b.code}</span></span>
+            <span className={`tag ${b.is_active ? 'good' : ''}`}>{b.is_active ? t.active : t.disabled}</span>
+          </h2>
+          {b.is_active && b.latitude === null && <p className="flash warn-flash">{t.locationNeeded}</p>}
           {owner && (
             <details>
               <summary>{t.edit}</summary>
@@ -74,6 +79,7 @@ export default async function Branches({ searchParams }: { searchParams: Promise
           )}
         </div>
       ))}
+      </div>
       {!branches?.length && <p>{t.noBranch}</p>}
       {owner && (
         <>

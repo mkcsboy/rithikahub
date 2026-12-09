@@ -1,7 +1,7 @@
 import { DayPicker, pickDay, type DayQuery } from '@/lib/day';
 import { t } from '@/lib/messages';
 import { requireUser } from '@/lib/session';
-import { Field, Flash } from '@/lib/ui';
+import { Avatar, Field, Flash } from '@/lib/ui';
 import { correctAttendance } from '../actions';
 import { clock } from '../today';
 
@@ -13,6 +13,8 @@ type Correction = {
   id: number; profile_id: string; old_check_in: string | null; old_check_out: string | null;
   new_check_in: string; new_check_out: string | null; reason: string; corrected_at: string; corrected_by_name: string;
 };
+
+const tone: Partial<Record<Row['state'], string>> = { present: 'good', late: 'warn-tag', absent: 'bad', not_yet: 'warn-tag' };
 
 // "09:30" in Indian time, as a time box wants it
 const boxTime = (at: string | null) =>
@@ -39,20 +41,26 @@ export default async function AttendanceDay({ searchParams }: { searchParams: Pr
       <DayPicker branches={branches} branch={branch.id} date={date} />
       <Flash ok={query.ok} error={query.error} />
       {rows[0]?.holiday && <p>{t.states.holiday}: {rows[0].holiday}</p>}
-      <p>
+      <p className="people">
         {Object.entries(t.states)
-          .map(([key, label]) => [label, rows.filter((r) => r.state === key).length] as const)
-          .filter(([, n]) => n > 0)
-          .map(([label, n]) => `${label} ${n}`).join(' · ')}
+          .map(([key, label]) => [key as Row['state'], label, rows.filter((r) => r.state === key).length] as const)
+          .filter(([, , n]) => n > 0)
+          .map(([key, label, n]) => <span key={key} className={`tag ${tone[key] ?? ''}`}>{label} {n}</span>)}
       </p>
       {!rows.length && <p>{t.nobodyHere}</p>}
+      <div className="card">
       {rows.map((r) => (
-        <div className="card" key={r.profile_id}>
-          <strong>{r.full_name}</strong>{' '}
-          <span className={r.state === 'late' || r.state === 'absent' ? 'warn' : 'muted'}>{t.states[r.state]}</span>
-          <div className="muted">
-            {span(r.check_in, r.check_out)}
-            {r.at_branch && r.at_branch !== branches.find((b) => b.id === branch.id)?.name && ` · ${r.at_branch}`}
+        <div className="att-row" key={r.profile_id}>
+          <div className="att-head">
+            <Avatar name={r.full_name} />
+            <div>
+              <strong>{r.full_name}</strong>
+              <div className="muted">
+                {span(r.check_in, r.check_out)}
+                {r.at_branch && r.at_branch !== branches.find((b) => b.id === branch.id)?.name && ` · ${r.at_branch}`}
+              </div>
+            </div>
+            <span className={`tag ${tone[r.state] ?? ''}`}>{t.states[r.state]}</span>
           </div>
           {(corrections as Correction[] | null)?.filter((c) => c.profile_id === r.profile_id).map((c) => (
             <div className="muted" key={c.id}>
@@ -75,6 +83,7 @@ export default async function AttendanceDay({ searchParams }: { searchParams: Pr
           )}
         </div>
       ))}
+      </div>
     </>
   );
 }

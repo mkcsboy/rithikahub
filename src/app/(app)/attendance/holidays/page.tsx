@@ -2,7 +2,7 @@ import { done, text, type Notice } from '@/lib/form';
 import { t } from '@/lib/messages';
 import { requireUser } from '@/lib/session';
 import { day } from '@/lib/tickets';
-import { Field, Flash } from '@/lib/ui';
+import { Empty, Field, Flash } from '@/lib/ui';
 
 // The database allows these writes for the owner only.
 async function addHoliday(form: FormData) {
@@ -28,7 +28,7 @@ export default async function Holidays({ searchParams }: { searchParams: Promise
     <>
       <h1>{t.holidays}</h1>
       <Flash {...await searchParams} />
-      {!data?.length && <p>{t.noHolidays}</p>}
+      {!data?.length && <Empty icon="book" title={t.noHolidays} hint={t.emptyHolidays} />}
       {data?.map((h) => (
         <div className="card row" key={h.day}>
           <span><strong>{day(h.day)}</strong> {h.name}</span>

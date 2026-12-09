@@ -14,14 +14,20 @@ async function signIn(form: FormData) {
 
 export default async function Login({ searchParams }: { searchParams: Promise<Notice> }) {
   return (
-    <main>
-      <h1>{t.appName}</h1>
-      <Flash {...await searchParams} />
-      <form action={signIn} className="card">
-        <Field label={t.email} name="email" type="email" autoComplete="username" required />
-        <Field label={t.password} name="password" type="password" autoComplete="current-password" required />
-        <button>{t.signIn}</button>
-      </form>
-    </main>
+    <div className="login">
+      <div className="login-box">
+        <div className="login-art"><img src="/brand/logo.webp" alt={t.appName} width={600} height={467} /></div>
+        <main className="login-form">
+          <h1>{t.signIn}</h1>
+          <p className="muted">{t.signInHint}</p>
+          <Flash {...await searchParams} />
+          <form action={signIn}>
+            <Field label={t.email} name="email" type="email" autoComplete="username" required />
+            <Field label={t.password} name="password" type="password" autoComplete="current-password" required />
+            <button>{t.signIn}</button>
+          </form>
+        </main>
+      </div>
+    </div>
   );
 }

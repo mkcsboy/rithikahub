@@ -1,8 +1,8 @@
 import Link from '@/lib/link';
-import { DayPicker, DayTabs, pickDay, rs, Totals, type DayQuery, type Summary } from '@/lib/day';
+import { DayPicker, DayTabs, pickDay, rs, Stats, type DayQuery, type Summary } from '@/lib/day';
 import { t } from '@/lib/messages';
 import { requireUser } from '@/lib/session';
-import { Field, Flash } from '@/lib/ui';
+import { Empty, Field, Flash } from '@/lib/ui';
 import { addEntry, cancelEntry } from './actions';
 
 type Kind = keyof typeof t.kinds;
@@ -49,6 +49,18 @@ export default async function DayBook({ searchParams }: { searchParams: Promise<
       <DayPicker branches={branches} branch={branch.id} date={date} />
       <Flash ok={query.ok} error={query.error} />
 
+      {totals && (
+        <Stats cards={[
+          { label: t.expectedCash, value: totals.expected_paise,
+            note: t.openingInOut(rs(totals.opening_paise), rs(totals.cash_in_paise), rs(totals.cash_out_paise)) },
+          { label: t.cashIn, value: totals.cash_in_paise },
+          { label: t.qrReceived, value: totals.qr_paise },
+          { label: t.income, value: totals.income_paise, note: t.expensesOf(rs(totals.expense_paise)) },
+        ]} />
+      )}
+
+      <div className="split-page">
+      <section className="card add-entry">
       <h2>{t.addEntry}</h2>
       <p className="chips">
         {ADDABLE.map((k) => (
@@ -58,7 +70,7 @@ export default async function DayBook({ searchParams }: { searchParams: Promise<
         ))}
       </p>
       {/* a new key after each save empties the boxes */}
-      <form action={addEntry} className="card" key={`${kind}-${entries?.length ?? 0}`}>
+      <form action={addEntry} key={`${kind}-${entries?.length ?? 0}`}>
         {hidden}
         {kind === 'sale' && (
           <label>
@@ -94,26 +106,19 @@ export default async function DayBook({ searchParams }: { searchParams: Promise<
         <Field label={kind === 'expense' ? t.whatFor : t.note} name="note" required={kind === 'expense'} />
         <button>{t.add}</button>
       </form>
+      </section>
 
-      {totals && (
-        <Totals rows={[
-          [t.openingCash, totals.opening_paise],
-          [t.cashIn, totals.cash_in_paise],
-          [t.cashOut, totals.cash_out_paise],
-          [t.expectedCash, totals.expected_paise, true],
-          [t.qrReceived, totals.qr_paise],
-          [t.income, totals.income_paise],
-          [t.expenses, totals.expense_paise],
-        ]} />
-      )}
 
-      <h2>{t.entries}</h2>
-      {!entries?.length && <p>{t.noEntries}</p>}
+      <section className="card entries">
+      <h2 className="split">{t.entries} {!!entries?.length && <span className="tag">{t.entriesCount(entries.length)}</span>}</h2>
+      {!entries?.length && <Empty icon="book" title={t.noEntries} hint={t.emptyEntries} />}
       {(entries as Entry[] | null)?.map((e) => (
-        <div className={e.cancelled_at ? 'card cancelled' : 'card'} key={e.id}>
-          <strong>{e.service_name ?? t.kinds[e.kind]}</strong>{' '}
-          {rs(e.amount_paise)}{HAS_CHARGE.includes(e.kind) && ` + ${rs(e.charge_paise)}`}
-          {e.ticket_id && <> <Link href={`/tickets/${e.ticket_id}`}>{e.ticket_number}</Link></>}
+        <div className={e.cancelled_at ? 'entry cancelled' : 'entry'} key={e.id}>
+          <div className="entry-head">
+            <strong>{e.service_name ?? t.kinds[e.kind]}</strong>
+            {e.ticket_id && <Link href={`/tickets/${e.ticket_id}`}>{e.ticket_number}</Link>}
+            <b className="amt">{rs(e.amount_paise)}{HAS_CHARGE.includes(e.kind) && ` + ${rs(e.charge_paise)}`}</b>
+          </div>
           <div className="muted">
             {[time.format(new Date(e.created_at)), e.created_by_name,
               e.kind === 'money_transfer'
@@ -136,6 +141,8 @@ export default async function DayBook({ searchParams }: { searchParams: Promise<
           )}
         </div>
       ))}
+      </section>
+      </div>
     </>
   );
 }

@@ -29,4 +29,4 @@ export async function middleware(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico|icon.svg|robots.txt).*)'] };
+export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico|brand/|fonts/|robots.txt).*)'] };

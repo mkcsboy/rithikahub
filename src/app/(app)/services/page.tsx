@@ -50,9 +50,19 @@ export default async function Services({ searchParams }: { searchParams: Promise
     <>
       <h1>{t.services}</h1>
       <Flash {...await searchParams} />
+      <div className={canEdit ? 'split-page' : undefined}>
+      <section className="card entries">
+      <h2 className="split">{t.services} <span className="tag">{t.servicesCount(data?.length ?? 0)}</span></h2>
       {(data as Service[] | null)?.map((s) => (
-        <div className="card" key={s.id}>
-          <strong>{s.name}</strong> <span className="muted">{s.category} · {s.needs_ticket ? t.needsTicket : t.quickSale}{s.is_active ? '' : ` · ${t.disabled}`}</span>
+        <div className={s.is_active ? 'entry' : 'entry cancelled'} key={s.id}>
+          <div className="entry-head">
+            <strong>{s.name}</strong>
+            <span className="muted">{s.category}</span>
+            <span className="amt">
+              <span className={`tag ${s.needs_ticket ? 'good' : ''}`}>{s.needs_ticket ? t.needsTicket : t.quickSale}</span>
+              {!s.is_active && <> <span className="tag">{t.disabled}</span></>}
+            </span>
+          </div>
           <div className="muted">
             {[s.actual_cost_paise !== null && `₹${rupees(s.actual_cost_paise)}`,
               s.expected_days !== null && `${s.expected_days} ${t.days}`,
@@ -81,12 +91,14 @@ export default async function Services({ searchParams }: { searchParams: Promise
           )}
         </div>
       ))}
+      </section>
       {canEdit && (
-        <>
+        <section className="card add-entry">
           <h2>{t.addService}</h2>
-          <div className="card"><ServiceForm isOwner={me.role === 'owner'} /></div>
-        </>
+          <ServiceForm isOwner={me.role === 'owner'} />
+        </section>
       )}
+      </div>
     </>
   );
 }

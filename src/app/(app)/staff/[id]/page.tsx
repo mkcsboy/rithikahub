@@ -6,7 +6,7 @@ import { t } from '@/lib/messages';
 import { photoLinks } from '@/lib/photos';
 import { requireUser } from '@/lib/session';
 import { day } from '@/lib/tickets';
-import { Field, Flash } from '@/lib/ui';
+import { Avatar, Field, Flash } from '@/lib/ui';
 import { addSalary, resetPhone, saveBasic, saveJob, setActive, uploadPhoto } from '../actions';
 import { JobFields } from '../job-fields';
 
@@ -47,7 +47,7 @@ export default async function StaffProfile({ params, searchParams }: {
 
       <h2>{t.idCard}</h2>
       <div className="card idcard person">
-        {photo ? <img className="avatar" src={photo} alt="" /> : <span className="avatar" />}
+        <Avatar name={person.full_name} src={photo} large />
         <div>
           <strong>{person.full_name}</strong>
           <div>{details.staff_code}</div>
@@ -60,10 +60,10 @@ export default async function StaffProfile({ params, searchParams }: {
       {performance && (
         <>
           <h2>{t.performance}</h2>
-          <div className="card">
-            <div>{t.ticketsHandled}: <strong>{performance.handled}</strong></div>
-            <div>{t.ticketsPending}: <strong>{performance.pending}</strong></div>
-            <div>{t.overdueFiles}: <strong>{performance.overdue}</strong></div>
+          <div className="stats three">
+            <div className="card"><div className="muted">{t.ticketsHandled}</div><strong className="big">{performance.handled}</strong></div>
+            <div className="card"><div className="muted">{t.ticketsPending}</div><strong className="big">{performance.pending}</strong></div>
+            <div className="card"><div className="muted">{t.overdueFiles}</div><strong className={`big${performance.overdue ? ' bad-text' : ''}`}>{performance.overdue}</strong></div>
           </div>
           <div className="card">
             <strong>{t.cashMismatches}</strong>

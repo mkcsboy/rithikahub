@@ -1,9 +1,10 @@
 import Link from '@/lib/link';
+import { Waterfall } from '@/lib/chart';
 import { DayPicker, DayTabs, pickDay, rs, Totals, type DayQuery, type Summary } from '@/lib/day';
 import { rupees } from '@/lib/form';
 import { t } from '@/lib/messages';
 import { requireUser } from '@/lib/session';
-import { Field, Flash } from '@/lib/ui';
+import { Empty, Field, Flash } from '@/lib/ui';
 import { addWallet, closeDay, saveOpening, saveReadings, verifyClosing } from './actions';
 
 type Closing = {
@@ -52,17 +53,35 @@ export default async function ClosingPage({ searchParams }: { searchParams: Prom
       <DayPicker branches={branches} branch={branch.id} date={date} />
       <Flash ok={query.ok} error={query.error} />
 
+      <div className="closing-grid">
       {totals && (
-        <Totals rows={[
-          [t.openingCash, totals.opening_paise],
-          [t.cashIn, totals.cash_in_paise],
-          [t.cashOut, totals.cash_out_paise],
-          [t.expectedCash, totals.expected_paise, true],
-        ]} />
+        <section className="card">
+          <h2>{t.expectedCash}</h2>
+          <p className="muted">{t.expectedWhy}</p>
+          <Waterfall opening={totals.opening_paise} cashIn={totals.cash_in_paise} cashOut={totals.cash_out_paise} />
+        </section>
       )}
 
+      <section className="card">
+      <h2>{t.countTheCash}</h2>
+      <form action={closeDay} key={history.length}>
+        {hidden}
+        <Field label={t.countedCash} name="counted" type="number" inputMode="decimal" min="0" step="0.01" required />
+        <Field label={t.mismatchNote} name="note" />
+        <button>{t.closeDay}</button>
+      </form>
+      {history.length > 1 && (
+        <ul className="muted">
+          {history.slice(1).map((c) => (
+            <li key={c.id}>{when.format(new Date(c.closed_at))}: {t.counted} {rs(c.counted_paise)}, {t.expected} {rs(c.expected_paise)}</li>
+          ))}
+        </ul>
+      )}
+      </section>
+
       {latest && (
-        <>
+        <section className="card">
+          <h2>{t.afterClosing}</h2>
           {totals && totals.expected_paise !== latest.expected_paise && <p className="flash error">{t.changedAfter}</p>}
           <Totals rows={[
             [t.expected, latest.expected_paise],
@@ -79,26 +98,13 @@ export default async function ClosingPage({ searchParams }: { searchParams: Prom
               <button className="plain">{t.verify}</button>
             </form>
           )}
-        </>
+        </section>
       )}
-
-      <h2>{t.closeDay}</h2>
-      <form action={closeDay} className="card" key={history.length}>
-        {hidden}
-        <Field label={t.countedCash} name="counted" type="number" inputMode="decimal" min="0" step="0.01" required />
-        <Field label={t.mismatchNote} name="note" />
-        <button>{t.closeDay}</button>
-      </form>
-      {history.length > 1 && (
-        <ul className="muted">
-          {history.slice(1).map((c) => (
-            <li key={c.id}>{when.format(new Date(c.closed_at))}: {t.counted} {rs(c.counted_paise)}, {t.expected} {rs(c.expected_paise)}</li>
-          ))}
-        </ul>
-      )}
+      </div>
 
       <h2>{t.wallets}</h2>
-      {!wallets?.length && <p>{t.noWallets}</p>}
+      <div className="cards-grid">
+      {!wallets?.length && <Empty icon="key" title={t.noWallets} hint={t.emptyWallets} />}
       {wallets?.map((w: any) => {
         // the newest reading of each moment counts
         const last = (moment: string) => w.wallet_readings
@@ -123,6 +129,7 @@ export default async function ClosingPage({ searchParams }: { searchParams: Prom
           </form>
         );
       })}
+      </div>
 
       {owner && (
         <>
@@ -145,6 +152,7 @@ export default async function ClosingPage({ searchParams }: { searchParams: Prom
           </details>
 
           <h2>{t.allBranches}</h2>
+          <div className="cards-grid">
           {overview.map(({ branch: b, closing, totals: s }) => (
             <div className="card" key={b.id}>
               <Link href={`/closing?branch=${b.id}&date=${date}`}>{b.name}</Link>
@@ -159,6 +167,7 @@ export default async function ClosingPage({ searchParams }: { searchParams: Prom
               ) : <div className="muted">{t.notClosed}</div>}
             </div>
           ))}
+          </div>
         </>
       )}
     </>

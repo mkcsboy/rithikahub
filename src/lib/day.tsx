@@ -62,3 +62,18 @@ export function DayTabs({ page, branch, date }: { page: 'book' | 'closing'; bran
     </p>
   );
 }
+
+// A row of number cards; the first one is the dark, most important one.
+export function Stats({ cards }: { cards: { label: string; value: number; note?: string }[] }) {
+  return (
+    <div className="stats">
+      {cards.map((c, i) => (
+        <div key={c.label} className={i ? 'card' : 'card ink'}>
+          <div className="muted">{c.label}</div>
+          <strong className="big">{rs(c.value)}</strong>
+          {c.note && <div className="muted">{c.note}</div>}
+        </div>
+      ))}
+    </div>
+  );
+}

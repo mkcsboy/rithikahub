@@ -10,7 +10,7 @@ export default async function Password({ searchParams }: { searchParams: Promise
     <>
       <h1>{t.changePassword}</h1>
       <Flash {...await searchParams} />
-      <form action={changePassword} className="card">
+      <form action={changePassword} className="card narrow">
         <Field label={t.currentPassword} name="current" type="password" autoComplete="current-password" required />
         <Field label={t.newPasswordOwn} name="password" type="password" minLength={10} autoComplete="new-password" required />
         <button>{t.save}</button>

@@ -3,7 +3,7 @@ import { done, optional, text, type Notice } from '@/lib/form';
 import { t } from '@/lib/messages';
 import { requireUser } from '@/lib/session';
 import { day } from '@/lib/tickets';
-import { Field, Flash } from '@/lib/ui';
+import { Empty, Field, Flash } from '@/lib/ui';
 
 // The database decides who may do each of these.
 async function applyLeave(form: FormData) {
@@ -74,8 +74,9 @@ export default async function LeavePage({ searchParams }: { searchParams: Promis
 
       {!owner && mine && (
         <>
-          <div className="card">
-            <strong>{t.leaveLeft}: {mine.allowed - mine.approved - mine.pending} {t.days}</strong>
+          <div className="card ink">
+            <div className="muted">{t.leaveLeft}</div>
+            <strong className="big">{mine.allowed - mine.approved - mine.pending} {t.days}</strong>
             <div className="muted">
               {t.perYear}: {mine.allowed} · {t.leaveStatuses.approved}: {mine.approved} · {t.leaveStatuses.pending}: {mine.pending}
             </div>
@@ -99,7 +100,7 @@ export default async function LeavePage({ searchParams }: { searchParams: Promis
       )}
 
       <h2>{t.leaveRequests}</h2>
-      {!list?.length && <p>{t.noLeave}</p>}
+      {!list?.length && <Empty icon="clock" title={t.noLeave} hint={t.emptyLeave} />}
       {(list as Leave[] | null)?.map((l) => {
         const own = l.profile_id === me.id;
         const pending = l.status === 'pending';
@@ -111,7 +112,7 @@ export default async function LeavePage({ searchParams }: { searchParams: Promis
           <div className="card" key={l.id}>
             <div className="row">
               <strong>{l.full_name}</strong>
-              <span>{t.leaveStatuses[l.status]}</span>
+              <span><span className={`tag ${l.status === 'approved' ? 'good' : l.status === 'pending' ? 'warn-tag' : l.status === 'rejected' ? 'bad' : ''}`}>{t.leaveStatuses[l.status]}</span></span>
             </div>
             <div>{day(l.from_date)} – {day(l.to_date)} · {l.days} {t.days}</div>
             <div>{l.reason}</div>

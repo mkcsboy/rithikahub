@@ -3,13 +3,13 @@ import type { Notice } from '@/lib/form';
 import { t } from '@/lib/messages';
 import { photoLinks } from '@/lib/photos';
 import { requireUser } from '@/lib/session';
-import { Flash } from '@/lib/ui';
+import { Avatar, Flash } from '@/lib/ui';
 
 type Entry = { profile_id: string; full_name: string; designation: string | null; photo_path: string | null; branch_name: string };
 
 export default async function Staff({ searchParams }: { searchParams: Promise<Notice> }) {
   const { db, me } = await requireUser();
-  let people: { id: string; name: string; line: string; photo?: string | null }[];
+  let people: { id: string; name: string; line: string; photo?: string | null; off?: boolean }[];
 
   if (me.role === 'owner') {
     const { data } = await db.from('profiles')
@@ -19,6 +19,7 @@ export default async function Staff({ searchParams }: { searchParams: Promise<No
       id: p.id,
       name: p.full_name,
       photo: p.staff_details?.photo_path,
+      off: !p.is_active,
       line: [t.roles[p.role as keyof typeof t.roles], p.staff_details?.designation,
         p.staff_branches.map((s: any) => s.branches.name).join(', '), p.is_active ? null : t.disabled]
         .filter(Boolean).join(' · '),
@@ -43,16 +44,21 @@ export default async function Staff({ searchParams }: { searchParams: Promise<No
     <>
       <h1>{t.staff}</h1>
       <Flash {...await searchParams} />
-      {me.role === 'owner' && <p><Link href="/staff/new">{t.addStaff}</Link></p>}
-      {people.map((p) => (
-        <div className="card person" key={p.id}>
-          {p.photo && links.get(p.photo) ? <img className="avatar" src={links.get(p.photo)} alt="" /> : <span className="avatar" />}
-          <div>
-            {canOpen(p.id) ? <Link href={`/staff/${p.id}`}>{p.name}</Link> : <strong>{p.name}</strong>}
-            <div className="muted">{p.line}</div>
-          </div>
-        </div>
-      ))}
+      {me.role === 'owner' && <p><Link className="cta" href="/staff/new">{t.addStaff}</Link></p>}
+      <div className="staff-grid">
+        {people.map((p) => {
+          const inner = (
+            <>
+              <Avatar name={p.name} src={p.photo ? links.get(p.photo) : null} large />
+              <strong>{p.name}</strong>
+              <span className="muted">{p.line}</span>
+            </>
+          );
+          return canOpen(p.id)
+            ? <Link className={`card staff-card${p.off ? ' cancelled' : ''}`} key={p.id} href={`/staff/${p.id}`}>{inner}</Link>
+            : <div className="card staff-card" key={p.id}>{inner}</div>;
+        })}
+      </div>
     </>
   );
 }
