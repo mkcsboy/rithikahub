@@ -2,6 +2,7 @@ import Link from '@/lib/link';
 import { DayPicker, DayTabs, pickDay, rs, Stats, type DayQuery, type Summary } from '@/lib/day';
 import { t } from '@/lib/messages';
 import { requireUser } from '@/lib/session';
+import { ServiceSelect } from '@/lib/service-select';
 import { Empty, Field, Flash } from '@/lib/ui';
 import { addEntry, cancelEntry } from './actions';
 
@@ -29,7 +30,7 @@ export default async function DayBook({ searchParams }: { searchParams: Promise<
   const [{ data: totals }, { data: entries }, { data: services }] = await Promise.all([
     db.rpc('day_summary', { branch: branch.id, day: date }).single<Summary>(),
     db.rpc('day_entries', { branch: branch.id, day: date }),
-    db.from('services').select('id, name, category').eq('is_active', true).eq('needs_ticket', false).order('name'),
+    db.from('services').select('id, name, category, price_paise').eq('is_active', true).eq('needs_ticket', false).order('name'),
   ]);
   // counter items first, because they are entered most often
   const items = [...(services ?? [])].sort((a, b) => Number(b.category === 'Counter') - Number(a.category === 'Counter'));
@@ -73,14 +74,11 @@ export default async function DayBook({ searchParams }: { searchParams: Promise<
       <form action={addEntry} key={`${kind}-${entries?.length ?? 0}`}>
         {hidden}
         {kind === 'sale' && (
-          <label>
-            {t.item}
-            <select name="service" required>
-              {items.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
-          </label>
+          <ServiceSelect label={t.item} target="amount"
+            choices={items.map((s) => ({ id: s.id, label: s.name, price: s.price_paise }))} />
         )}
-        <Field label={t.amount} name="amount" type="number" inputMode="decimal" min="0.01" step="0.01" required />
+        <Field label={t.amount} name="amount" type="number" inputMode="decimal" min="0.01" step="0.01" required
+          defaultValue={kind === 'sale' && items[0]?.price_paise ? (items[0].price_paise / 100).toFixed(2) : undefined} />
         {HAS_CHARGE.includes(kind) && (
           <Field label={t.charge} name="charge" type="number" inputMode="decimal" min="0" step="0.01" required />
         )}

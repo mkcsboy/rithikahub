@@ -79,7 +79,7 @@ export default async function Charts({ searchParams }: { searchParams: Promise<Q
           </Link>
         ))}
       </p>
-      <p className="legend"><span /> {t.revenue} <span className="out" /> {t.expenses}</p>
+      <p className="legend"><span /> {t.revenue} <span className="out" /> {t.ownerExpenses}</p>
 
       <h2>{t.overTime}</h2>
       <p className="muted">

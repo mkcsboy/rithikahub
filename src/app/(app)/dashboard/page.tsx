@@ -127,7 +127,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     `/dashboard?days=${period}${branch ? `&branch=${branch}` : ''}`;
   const kpis = [
     { label: t.revenue, value: revenue, change: percent(revenue, beforeRevenue), values: series.map((d) => d.revenue) },
-    { label: t.expenses, value: spent, change: percent(spent, beforeSpent), values: series.map((d) => d.expense), costly: true },
+    { label: t.ownerExpenses, value: spent, change: percent(spent, beforeSpent), values: series.map((d) => d.expense), costly: true },
     { label: t.netShort, value: net, change: percent(net, beforeNet), values: series.map((d) => d.revenue - d.expense) },
   ];
 
@@ -167,7 +167,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             <span>{t.collected}</span><b>{rs(add('collected_paise'))}</b>
             <span>{t.shopExpenses}</span><b>{rs(add('expense_paise'))}</b>
             <span>{t.ownerExpenses}</span><b>{rs(own)}</b>
-            <span>{t.net}</span><b>{rs(add('revenue_paise') - add('expense_paise') - own)}</b>
+            <span>{t.net}</span><b>{rs(add('revenue_paise') - own)}</b>
           </div>
         </div>
       </div>
@@ -176,7 +176,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <section className="card tile w3">
           <h2>{t.overTime}</h2>
           {revenue === 0 && spent === 0 ? <p className="muted">{t.noMoneyYet}</p> : <><div className="only-wide"><IncomeChart points={series} wide /></div><div className="only-narrow"><IncomeChart points={series} /></div></>}
-          <p className="legend"><span /> {t.revenue} <span className="out" /> {t.expenses}</p>
+          <p className="legend"><span /> {t.revenue} <span className="out" /> {t.ownerExpenses}</p>
         </section>
 
         <section className="card tile">

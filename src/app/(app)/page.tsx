@@ -179,7 +179,7 @@ export default async function Home() {
               {change !== null && <span className={`tag ${change >= 0 ? 'good' : 'bad'}`}>{t.vsWeekBefore(change)}</span>}
             </div>
             <IncomeChart points={week} />
-            <p className="legend"><span /> {t.revenue} <span className="out" /> {t.expenses}</p>
+            <p className="legend"><span /> {t.revenue} <span className="out" /> {t.ownerExpenses}</p>
           </section>
         )}
 

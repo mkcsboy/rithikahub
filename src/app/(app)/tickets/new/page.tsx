@@ -2,6 +2,7 @@ import { rupees } from '@/lib/form';
 import { t } from '@/lib/messages';
 import { requireUser } from '@/lib/session';
 import { PayMode } from '@/lib/tickets';
+import { ServiceSelect } from '@/lib/service-select';
 import { Field, Flash } from '@/lib/ui';
 import { createTicket } from '../actions';
 
@@ -17,7 +18,7 @@ export default async function NewTicket({ searchParams }: { searchParams: Promis
     ? await Promise.all([
         db.rpc('find_customer', { phone: mobile }),
         db.from('branches').select('id, name').eq('is_active', true).order('name'),
-        db.from('services').select('id, name, actual_cost_paise').eq('is_active', true).eq('needs_ticket', true).order('name'),
+        db.from('services').select('id, name, actual_cost_paise, price_paise').eq('is_active', true).eq('needs_ticket', true).order('name'),
       ])
     : [{ data: null }, { data: null }, { data: null }];
 
@@ -39,15 +40,11 @@ export default async function NewTicket({ searchParams }: { searchParams: Promis
               {branches?.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
             </select>
           </label>
-          <label>
-            {t.service}
-            <select name="service" required defaultValue="">
-              <option value="" disabled>{t.choose}</option>
-              {services?.map((s) => (
-                <option key={s.id} value={s.id}>{s.name} ({t.serviceAmount} ₹{rupees(s.actual_cost_paise)})</option>
-              ))}
-            </select>
-          </label>
+          <ServiceSelect label={t.service} target="charged"
+            placeholder={<option value="" disabled>{t.choose}</option>}
+            choices={(services ?? []).map((s) => ({
+              id: s.id, label: `${s.name} (${t.serviceAmount} ₹${rupees(s.actual_cost_paise)})`, price: s.price_paise,
+            }))} />
           <Field label={t.chargeInput} name="charged" type="number" inputMode="decimal" min="0" step="0.01" required />
           <Field label={t.receivedNow} name="paid" type="number" inputMode="decimal" min="0" step="0.01" defaultValue="0" required />
           <PayMode />

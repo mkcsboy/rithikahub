@@ -5,7 +5,7 @@ import { Field, Flash } from '@/lib/ui';
 import { saveService, toggleService } from './actions';
 
 type Service = {
-  id: string; name: string; category: string; actual_cost_paise: number | null; expected_days: number | null;
+  id: string; name: string; category: string; actual_cost_paise: number | null; price_paise: number | null; expected_days: number | null;
   renewal_period_months: number | null; required_documents: string[]; is_active: boolean; needs_ticket: boolean;
 };
 
@@ -27,6 +27,8 @@ function ServiceForm({ service, isOwner }: { service?: Service; isOwner: boolean
         </label>
       )}
       <Field label={t.cost} name="cost" type="number" min="0" step="0.01" defaultValue={rupees(service?.actual_cost_paise ?? null)} />
+      <Field label={t.price} name="price" type="number" min="0" step="0.01" defaultValue={rupees(service?.price_paise ?? null)} />
+      <p className="muted">{t.priceHint}</p>
       <Field label={t.expectedDays} name="expected_days" type="number" min="0" defaultValue={service?.expected_days ?? ''} />
       <Field label={t.renewalMonths} name="renewal_months" type="number" min="1" defaultValue={service?.renewal_period_months ?? ''} />
       <label>
@@ -64,7 +66,8 @@ export default async function Services({ searchParams }: { searchParams: Promise
             </span>
           </div>
           <div className="muted">
-            {[s.actual_cost_paise !== null && `₹${rupees(s.actual_cost_paise)}`,
+            {[s.actual_cost_paise !== null && `${t.cost.split(':')[0]} ₹${rupees(s.actual_cost_paise)}`,
+              s.price_paise !== null && `${t.price.replace(' (₹)', '')} ₹${rupees(s.price_paise)}`,
               s.expected_days !== null && `${s.expected_days} ${t.days}`,
               s.required_documents.join(', ')].filter(Boolean).join(' · ')}
           </div>

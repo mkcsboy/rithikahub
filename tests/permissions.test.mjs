@@ -793,7 +793,8 @@ test('report: owner only, and its totals match the dashboard', async () => {
     const total = (key) => mine.reduce((sum, r) => sum + r[key], 0);
     const extra = own.find((o) => o.branch_id === b.branch_id)?.total ?? 0;
     assert.equal(total('revenue'), Number(b.revenue_paise), `${b.branch_name} revenue`);
-    assert.equal(total('expense'), Number(b.expense_paise) + extra, `${b.branch_name} expense`);
+    // staff expenses reduce only the drawer; the owner's profit counts the owner's own expenses
+    assert.equal(total('expense'), extra, `${b.branch_name} expense`);
   }
   const sources = new Set(rows.map((r) => r.source));
   for (const source of ['Passport', 'Xerox', 'money_transfer']) assert.ok(sources.has(source), source);
@@ -804,6 +805,29 @@ test('report: owner only, and its totals match the dashboard', async () => {
   assert.deepEqual([general(await report(OWNER, 6)), general(await report(OWNER, 29))], [0, 1]);
   for (const user of [STAFF, MANAGER]) assert.deepEqual(await report(user, 29), []);
   await denied(as(null, 'select public.report(public.today(), public.today())'));
+});
+
+// ---- Owner profit method ----
+test('owner profit: a sale counts price minus cost; a staff expense counts once the owner picks it', async () => {
+  const [{ id: pvc }] = await as(OWNER, `insert into public.services (name, category, actual_cost_paise, price_paise)
+                                       values ('PVC test', 'Counter', 2000, 5000) returning id`);
+  // staff charged 60 instead of the usual 50; the cost stays 20
+  await addEntry(STAFF, A, 'sale', 60, { service: pvc });
+  const sale = await lastEntry();
+  assert.deepEqual([Number(sale.cost_paise), ...money(sale)], [2000, 60, 0, 40]);
+  await denied(as(STAFF, `insert into public.entries (branch_id, kind, service_id, amount_paise, cost_paise)
+                          values ($1, 'sale', $2, 6000, 0)`, [A, pvc]));
+  // a later cost change leaves the earlier sale alone
+  await as(OWNER, `update public.services set actual_cost_paise = 3000 where id = $1`, [pvc]);
+  assert.equal(Number((await db.query('select income_paise from public.entries where id = $1', [sale.id])).rows[0].income_paise), 4000);
+
+  await addEntry(STAFF, A, 'expense', 40, { note: 'tea' });
+  const tea = await lastEntry();
+  const pick = (user) => as(user, `insert into public.owner_expenses (branch_id, amount_paise, purpose, entry_id)
+                                  values ($1, 4000, 'tea', $2)`, [A, tea.id]);
+  await denied(pick(STAFF));
+  await pick(OWNER);
+  await assert.rejects(pick(OWNER), /duplicate key|unique/);
 });
 
 // ---- Staff performance ----

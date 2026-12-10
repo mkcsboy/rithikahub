@@ -15,6 +15,7 @@ export async function saveService(form: FormData) {
     name: text(form, 'name'),
     category: text(form, 'category'),
     actual_cost_paise: paise(optional(form, 'cost')),
+    price_paise: paise(optional(form, 'price')),
     expected_days: days === null ? null : Number(days),
     renewal_period_months: months === null ? null : Number(months),
     required_documents: text(form, 'documents').split('\n').map((d) => d.trim()).filter(Boolean),
