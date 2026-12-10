@@ -14,6 +14,9 @@ async function signIn(form: FormData) {
 }
 
 export default async function Login({ searchParams }: { searchParams: Promise<Notice> }) {
+  const { error } = await searchParams;
+  // only the app's own messages: a link cannot put other text on the sign-in page
+  const shown = error === t.badLogin || error === t.inactive || error === 'inactive' ? error : undefined;
   return (
     <div className="login">
       <div className="login-box">
@@ -21,7 +24,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<No
           <img className="login-mark" src="/brand/mark.webp" alt={t.appName} width={55} height={34} />
           <h1>{t.welcomeBack}</h1>
           <p className="muted">{t.signInHint}</p>
-          <Flash {...await searchParams} />
+          <Flash error={shown} />
           <form action={signIn}>
             <label className="line-field">
               {t.email}

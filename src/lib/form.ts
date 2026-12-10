@@ -11,7 +11,8 @@ export const rupees = (value: number | null) => (value === null ? '' : (value / 
 export function done(path: string, error?: { code?: string; message: string } | null): never {
   const next = path.includes('?') ? '&' : '?';
   if (!error) redirect(`${path}${next}ok=1`, RedirectType.replace);
-  const message = error.code === '42501' ? t.notAllowed : error.message;
+  const raw = error.code === '42501' ? t.notAllowed : error.message;
+  const message = raw.charAt(0).toUpperCase() + raw.slice(1) + (/[.!?]$/.test(raw) ? '' : '.');
   redirect(`${path}${next}error=${encodeURIComponent(message)}`, RedirectType.replace);
 }
 

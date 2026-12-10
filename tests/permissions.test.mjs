@@ -386,7 +386,10 @@ test('a ticket goes from New to Delivered only when fully paid; cash reaches the
   assert.equal(await drawer(), before + 200); // QR stays out of the drawer
   await status(STAFF, ticket, 'delivered');
   await assert.rejects(cancelPayment(STAFF, ticket), /change the ticket status/);
-  await status(STAFF, ticket, 'ready');
+  // a finished ticket is reopened only by a manager or the owner, with a reason
+  await assert.rejects(status(STAFF, ticket, 'ready', 'mistake'), /manager or the owner/);
+  await assert.rejects(status(MANAGER, ticket, 'ready'), /reason is required/);
+  await status(MANAGER, ticket, 'ready', 'delivered by mistake');
   await cancelPayment(STAFF, ticket);
   row = await one(STAFF, ticket);
   assert.equal(Number(row.paid_paise), rupee(200));
@@ -465,8 +468,8 @@ test('document copies: consent first, own branch only, every view logged', async
   await assert.rejects(add(STAFF, path), /consent/);
   await denied(as(OTHER, 'select public.record_consent($1)', [ticket]));
   await as(STAFF, 'select public.record_consent($1)', [ticket]);
-  await denied(upload(OTHER, path));
-  await upload(STAFF, path);
+  // copies live in Cloudflare R2 now; the old Supabase bucket takes nothing, even after consent
+  await denied(upload(STAFF, path));
   await denied(add(STAFF, `${A}/a.jpg`));
   await add(STAFF, path);
   assert.equal(Number((await one(STAFF, ticket)).missing_documents), 1);

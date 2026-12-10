@@ -75,7 +75,7 @@ export async function uploadFile(form: FormData) {
   const { db } = await requireUser();
   const ticket = text(form, 'ticket');
   const file = form.get('file') as File;
-  const problem = copyProblem(file);
+  const problem = await copyProblem(file);
   if (problem) done(page(form), problem);
   // Nothing is stored without consent or from another branch.
   const { data: allowed } = await db.rpc('can_upload', { ticket });

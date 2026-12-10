@@ -30,9 +30,11 @@ export default async function TicketPage({ params, searchParams }: {
     db.from('ticket_documents').select('id, name, received_at').eq('ticket_id', id).order('id'),
     db.rpc('ticket_money', { ticket: id }),
     db.rpc('ticket_history', { ticket: id }),
-    db.from('tickets').select('consent_at').eq('id', id).single(),
+    db.from('tickets').select('consent_at, handled_by').eq('id', id).single(),
   ]);
   const closed = ticket.status === 'cancelled' || ticket.status === 'rejected';
+  // delivered, cancelled and rejected tickets are reopened by a manager or the owner only
+  const finished = closed || ticket.status === 'delivered';
   const when = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' });
   const hidden = <input type="hidden" name="ticket" value={id} />;
 
@@ -47,10 +49,12 @@ export default async function TicketPage({ params, searchParams }: {
         <div className="muted">{t.createdOn} {day(ticket.created_at)}, {t.dueDate.toLowerCase()} {day(ticket.due_date)}</div>
         <div>{t.status}: <strong>{t.statuses[ticket.status]}</strong></div>
         <div className="muted">{t.handledBy}: {ticket.handled_by_name}</div>
-        <form action={takeTicket}>
-          {hidden}
-          <button className="plain">{t.takeOver}</button>
-        </form>
+        {consent?.handled_by !== me.id && (
+          <form action={takeTicket}>
+            {hidden}
+            <button className="plain">{t.takeOver}</button>
+          </form>
+        )}
       </div>
 
       <Totals rows={[
@@ -66,6 +70,7 @@ export default async function TicketPage({ params, searchParams }: {
 
 
       <h2>{t.changeStatus}</h2>
+      {finished && me.role === 'staff' ? <p className="card muted">{t.finishedTicket}</p> : (
       <form action={setStatus} className="card" key={ticket.status}>
         {hidden}
         <label>
@@ -76,9 +81,10 @@ export default async function TicketPage({ params, searchParams }: {
               .map(([key, label]) => <option key={key} value={key}>{label}</option>)}
           </select>
         </label>
-        <Field label={t.statusNote} name="note" />
+        <Field label={finished ? t.reopenNote : t.statusNote} name="note" required={finished} />
         <button>{t.save}</button>
       </form>
+      )}
 
       {!!documents?.length && (
         <>

@@ -197,6 +197,8 @@ export const t = {
   status: 'Status',
   changeStatus: 'Change status',
   statusNote: 'Note (needed to cancel or reject)',
+  reopenNote: 'Reason for reopening',
+  finishedTicket: 'This ticket is finished. Ask a manager or the owner if it must be reopened.',
   mobile: 'Customer mobile (10 digits)',
   find: 'Find',
   customerName: 'Customer name',
