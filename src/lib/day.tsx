@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import Link from '@/lib/link';
 import { rupees } from './form';
 import { t } from './messages';
@@ -41,16 +42,20 @@ export function DayPicker({ branches, branch, date }: {
   );
 }
 
-export function Totals({ rows }: { rows: [string, number, boolean?][] }) {
+// Warnings about these figures sit inside the same box.
+export function Totals({ rows, children }: { rows: [string, number, boolean?][]; children?: ReactNode }) {
   return (
-    <dl className="card totals">
-      {rows.map(([label, value, strong]) => (
-        <div key={label} className={strong ? 'strong' : undefined}>
-          <dt>{label}</dt>
-          <dd>{rs(value)}</dd>
-        </div>
-      ))}
-    </dl>
+    <div className="card">
+      <dl className="totals">
+        {rows.map(([label, value, strong]) => (
+          <div key={label} className={strong ? 'strong' : undefined}>
+            <dt>{label}</dt>
+            <dd>{rs(value)}</dd>
+          </div>
+        ))}
+      </dl>
+      {children && <p className="totals-notes">{children}</p>}
+    </div>
   );
 }
 
@@ -64,13 +69,14 @@ export function DayTabs({ page, branch, date }: { page: 'book' | 'closing'; bran
 }
 
 // A row of number cards; the first one is the dark, most important one.
+// One box: the main figure large, the others beside it (in rows on a phone).
 export function Stats({ cards }: { cards: { label: string; value: number; note?: string }[] }) {
   return (
-    <div className="stats">
+    <div className="card summary">
       {cards.map((c, i) => (
-        <div key={c.label} className={i ? 'card' : 'card ink'}>
+        <div key={c.label} className={i ? 'summary-item' : 'summary-main'}>
           <div className="muted">{c.label}</div>
-          <strong className="big">{rs(c.value)}</strong>
+          <strong className={i ? undefined : 'big'}>{rs(c.value)}</strong>
           {c.note && <div className="muted">{c.note}</div>}
         </div>
       ))}

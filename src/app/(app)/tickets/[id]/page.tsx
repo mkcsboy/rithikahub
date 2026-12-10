@@ -43,10 +43,8 @@ export default async function TicketPage({ params, searchParams }: {
       <Flash {...await searchParams} />
       <div className="card">
         <strong>{ticket.customer_name}</strong> <a href={`tel:${ticket.mobile}`}>{ticket.mobile}</a>
-        <div className="muted">
-          {[ticket.service_name, ticket.branch_name, `${t.createdOn} ${day(ticket.created_at)}`,
-            `${t.dueDate} ${day(ticket.due_date)}`].join(' · ')}
-        </div>
+        <div className="note">{ticket.service_name} · {ticket.branch_name}</div>
+        <div className="muted">{t.createdOn} {day(ticket.created_at)}, {t.dueDate.toLowerCase()} {day(ticket.due_date)}</div>
         <div>{t.status}: <strong>{t.statuses[ticket.status]}</strong></div>
         <div className="muted">{t.handledBy}: {ticket.handled_by_name}</div>
         <form action={takeTicket}>
@@ -61,9 +59,10 @@ export default async function TicketPage({ params, searchParams }: {
         [t.balanceDue, due(ticket), true],
         [t.serviceAmount, ticket.cost_paise],
         [t.revenue, ticket.charged_paise - ticket.cost_paise],
-      ]} />
-      {due(ticket) > 0 && <p className="warn">{t.notFullyReceived}</p>}
-      {ticket.charged_paise < ticket.cost_paise && <p className="warn">{t.belowCost}</p>}
+      ]}>
+        {due(ticket) > 0 && <span className="tag bad">{t.notFullyReceived}</span>}
+        {ticket.charged_paise < ticket.cost_paise && <span className="tag bad">{t.belowCost}</span>}
+      </Totals>
 
 
       <h2>{t.changeStatus}</h2>
@@ -121,18 +120,23 @@ export default async function TicketPage({ params, searchParams }: {
           <button>{t.refund}</button>
         </form>
       )}
-      {(money as Money[] | null)?.map((m) => (
-        <div className={m.cancelled_at ? 'card cancelled' : 'card'} key={m.id}>
-          <strong>{t.kinds[m.kind]}</strong> {rs(m.amount_paise)}
+      {!!money?.length && <section className="card entries">
+      {(money as Money[]).map((m) => (
+        <div className={m.cancelled_at ? 'entry cancelled' : 'entry'} key={m.id}>
+          <div className="entry-head">
+            <strong>{t.kinds[m.kind]}</strong>
+            <b className="amt">{rs(m.amount_paise)}</b>
+          </div>
           <div className="muted">
-            {[when.format(new Date(m.created_at)), m.created_by_name, m.pay_mode === 'qr' ? t.qr : t.cash, m.note]
+            {[when.format(new Date(m.created_at)), m.created_by_name, m.pay_mode === 'qr' ? t.qr : t.cash]
               .filter(Boolean).join(' · ')}
           </div>
+          {m.note && <div className="note">{m.note}</div>}
           {m.cancelled_at ? (
             <div className="muted">{t.cancelled}: {m.cancel_reason}</div>
           ) : (
-            <details>
-              <summary>{t.cancelEntry}</summary>
+            <details className="act">
+              <summary aria-label={t.cancelEntry} title={t.cancelEntry}><Icon name="more" /></summary>
               <form action={cancelMoney}>
                 {hidden}
                 <input type="hidden" name="id" value={m.id} />
@@ -143,6 +147,7 @@ export default async function TicketPage({ params, searchParams }: {
           )}
         </div>
       ))}
+      </section>}
 
       <h2>{t.history}</h2>
       <form action={addNote} className="row" key={`note-${history?.length ?? 0}`}>

@@ -1,4 +1,5 @@
 import Link from '@/lib/link';
+import { Icon } from '@/lib/icons';
 import { DayPicker, DayTabs, pickDay, rs, Stats, type DayQuery, type Summary } from '@/lib/day';
 import { t } from '@/lib/messages';
 import { requireUser } from '@/lib/session';
@@ -121,14 +122,15 @@ export default async function DayBook({ searchParams }: { searchParams: Promise<
             {[time.format(new Date(e.created_at)), e.created_by_name,
               e.kind === 'money_transfer'
                 ? `${t.amountPaidBy}: ${e.pay_mode === 'qr' ? t.qr : t.cash}, ${t.chargePaidBy}: ${e.charge_mode === 'qr' ? t.qr : t.cash}`
-                : HAS_MODE.includes(e.kind) ? (e.pay_mode === 'qr' ? t.qr : t.cash) : null, e.note]
+                : HAS_MODE.includes(e.kind) ? (e.pay_mode === 'qr' ? t.qr : t.cash) : null]
               .filter(Boolean).join(' · ')}
           </div>
+          {e.note && <div className="note">{e.note}</div>}
           {e.cancelled_at ? (
             <div className="muted">{t.cancelled}: {e.cancel_reason} ({e.cancelled_by_name})</div>
           ) : (
-            <details>
-              <summary>{t.cancelEntry}</summary>
+            <details className="act">
+              <summary aria-label={t.cancelEntry} title={t.cancelEntry}><Icon name="more" /></summary>
               <form action={cancelEntry}>
                 {hidden}
                 <input type="hidden" name="id" value={e.id} />

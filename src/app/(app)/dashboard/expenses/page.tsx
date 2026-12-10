@@ -111,18 +111,21 @@ export default async function OwnerExpenses({ searchParams }: { searchParams: Pr
 
       <h2>{t.ownerExpenses}</h2>
       {!data?.length && <p>{t.none}</p>}
-      {(data as Expense[] | null)?.map((e) => (
-        <div className="card" key={e.id}>
-          <div className="row">
-            <strong>{rs(e.amount_paise)}</strong>
-            <span>{e.branch_id ? names.get(e.branch_id) : t.general} · {day(e.business_date)}</span>
+      {!!data?.length && <section className="card entries">
+      {(data as Expense[]).map((e) => (
+        <div className={e.cancelled_at ? 'entry cancelled' : 'entry'} key={e.id}>
+          <div className="entry-head">
+            <strong>{e.purpose}</strong>
+            <b className="amt">{rs(e.amount_paise)}</b>
           </div>
-          <div>{e.purpose}{e.entry_id && <span className="muted"> · {t.fromStaff}</span>}</div>
+          <div className="muted">
+            {e.branch_id ? names.get(e.branch_id) : t.general} · {day(e.business_date)}{e.entry_id && ` · ${t.fromStaff}`}
+          </div>
           {e.cancelled_at ? (
             <div className="warn">{t.cancelled}: {e.cancel_reason}</div>
           ) : (
-            <details>
-              <summary>{t.cancelEntry}</summary>
+            <details className="act">
+              <summary aria-label={t.cancelEntry} title={t.cancelEntry}><Icon name="more" /></summary>
               <form action={cancelExpense}>
                 <input type="hidden" name="expense" value={e.id} />
                 <Field label={t.reason} name="reason" required />
@@ -132,6 +135,7 @@ export default async function OwnerExpenses({ searchParams }: { searchParams: Pr
           )}
         </div>
       ))}
+      </section>}
     </>
   );
 }
