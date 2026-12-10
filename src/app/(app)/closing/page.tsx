@@ -155,7 +155,7 @@ export default async function ClosingPage({ searchParams }: { searchParams: Prom
           <div className="cards-grid">
           {overview.map(({ branch: b, closing, totals: s }) => (
             <div className="card" key={b.id}>
-              <Link href={`/closing?branch=${b.id}&date=${date}`}>{b.name}</Link>
+              <Link className="card-title" href={`/closing?branch=${b.id}&date=${date}`}>{b.name}</Link>
               <div className="muted">
                 {t.expected} {rs(s?.expected_paise ?? 0)} · {t.qrReceived} {rs(s?.qr_paise ?? 0)} · {t.income} {rs(s?.income_paise ?? 0)}
               </div>

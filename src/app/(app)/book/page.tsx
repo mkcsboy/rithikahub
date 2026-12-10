@@ -116,7 +116,7 @@ export default async function DayBook({ searchParams }: { searchParams: Promise<
         <div className={e.cancelled_at ? 'entry cancelled' : 'entry'} key={e.id}>
           <div className="entry-head">
             <strong>{e.service_name ?? t.kinds[e.kind]}</strong>
-            {e.ticket_id && <Link href={`/tickets/${e.ticket_id}`}>{e.ticket_number}</Link>}
+            {e.ticket_id && <Link className="tag-link" href={`/tickets/${e.ticket_id}`}>{e.ticket_number}</Link>}
             <b className="amt">{rs(e.amount_paise)}{HAS_CHARGE.includes(e.kind) && ` + ${rs(e.charge_paise)}`}</b>
           </div>
           <div className="muted">

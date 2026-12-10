@@ -1,4 +1,5 @@
 import Link from '@/lib/link';
+import { Icon } from '@/lib/icons';
 import { rs, today } from '@/lib/day';
 import { t } from '@/lib/messages';
 import { requireUser } from '@/lib/session';
@@ -60,8 +61,8 @@ export default async function Charts({ searchParams }: { searchParams: Promise<Q
 
   return (
     <>
+      <Link className="back-link" href="/dashboard"><Icon name="back" />{t.dashboard}</Link>
       <h1>{t.charts}</h1>
-      <p><Link href="/dashboard">{t.dashboard}</Link></p>
       <Flash error={error?.message} />
       <p className="chips">
         {[7, 30].map((n) => (

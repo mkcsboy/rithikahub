@@ -1,4 +1,6 @@
 import { notFound } from 'next/navigation';
+import Link from '@/lib/link';
+import { Icon } from '@/lib/icons';
 import { rs, Totals } from '@/lib/day';
 import { rupees, type Notice } from '@/lib/form';
 import { t } from '@/lib/messages';
@@ -36,6 +38,7 @@ export default async function TicketPage({ params, searchParams }: {
 
   return (
     <>
+      <Link className="back-link" href="/tickets"><Icon name="back" />{t.tickets}</Link>
       <h1>{ticket.number}</h1>
       <Flash {...await searchParams} />
       <div className="card">

@@ -15,6 +15,7 @@ const paths = {
   search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
   plus: 'M12 5v14M5 12h14',
+  back: 'M15 5l-7 7 7 7',
   mail: 'M3 6h18v12H3zM3 7l9 6 9-6',
 };
 

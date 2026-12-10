@@ -55,7 +55,7 @@ export const t = {
   needsAttention: 'Needs attention',
   noMoneyYet: 'No money recorded in this period yet.',
   ticketsInProgress: 'Tickets in progress',
-  shopIncomeToday: 'Shop income today',
+  receivedToday: 'Money received today',
   myDay: 'My day',
   dueSoon: 'Due soon',
   latestEntries: 'Latest entries today',
@@ -272,6 +272,7 @@ export const t = {
   leaveNote: 'Note (needed to reject)',
   cancelLeave: 'Cancel this leave',
   attendanceDay: 'Daily attendance',
+  lastTwoWeeks: 'Last 2 weeks',
   states: {
     present: 'Present', late: 'Late', absent: 'Absent', weekly_off: 'Weekly off',
     holiday: 'Holiday', on_leave: 'On leave', not_yet: 'Not yet',

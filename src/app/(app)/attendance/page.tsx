@@ -2,6 +2,7 @@ import Link from '@/lib/link';
 import type { Notice } from '@/lib/form';
 import { Icon } from '@/lib/icons';
 import { t } from '@/lib/messages';
+import { today } from '@/lib/day';
 import { requireUser } from '@/lib/session';
 import { Flash } from '@/lib/ui';
 import { clock, myDay } from './today';
@@ -12,6 +13,20 @@ export default async function Attendance({ searchParams }: { searchParams: Promi
   const { data: branches } = me.role === 'staff'
     ? { data: null }
     : await db.from('branches').select('id, name').eq('is_active', true).order('name');
+  // 14-day heat-map, one database call per branch
+  const days = Array.from({ length: 14 }, (_, back) =>
+    new Date(Date.parse(today()) - (13 - back) * 86400000).toISOString().slice(0, 10));
+  type Cell = { day: string; profile_id: string; full_name: string; state: keyof typeof t.states };
+  const ranges = await Promise.all((branches ?? []).map((b) =>
+    db.rpc('attendance_range', { branch: b.id, first_day: days[0], last_day: days[13] })));
+  const people = new Map<string, { name: string; states: Map<string, Cell['state']> }>();
+  for (const r of ranges) for (const c of (r.data ?? []) as Cell[]) {
+    const p = people.get(c.profile_id) ?? { name: c.full_name, states: new Map() };
+    // someone in two branches: a day counts once, real attendance wins
+    if (!p.states.has(c.day) || c.state === 'present' || c.state === 'late') p.states.set(c.day, c.state);
+    people.set(c.profile_id, p);
+  }
+  const weekday = (d: string) => new Intl.DateTimeFormat('en-IN', { weekday: 'narrow', timeZone: 'UTC' }).format(new Date(d));
   const date = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' }).format(new Date());
 
   return (
@@ -48,6 +63,30 @@ export default async function Attendance({ searchParams }: { searchParams: Promi
           )}
         </section>
       </div>
+
+      {people.size > 0 && (
+        <section className="card heat-card">
+          <h2 className="split">{t.attendance} <span className="muted">{t.lastTwoWeeks}</span></h2>
+          <div className="heat" style={{ gridTemplateColumns: `minmax(90px, 140px) repeat(14, minmax(14px, 34px))` }}>
+            <span />
+            {days.map((d) => <span key={d} className="hd">{weekday(d)}</span>)}
+            {[...people.values()].sort((a, b) => a.name.localeCompare(b.name)).map((p) => (
+              <div key={p.name} className="heat-row">
+                <span className="hn">{p.name}</span>
+                {days.map((d) => {
+                  const s = p.states.get(d);
+                  return <b key={d} className={`hs ${s ?? 'none'}`} title={`${p.name}, ${d}: ${s ? t.states[s] : '—'}`} />;
+                })}
+              </div>
+            ))}
+          </div>
+          <div className="heat-key">
+            {(['present', 'late', 'absent', 'on_leave', 'weekly_off'] as const).map((s) => (
+              <span key={s}><b className={`hs ${s}`} />{t.states[s]}</span>
+            ))}
+          </div>
+        </section>
+      )}
     </>
   );
 }

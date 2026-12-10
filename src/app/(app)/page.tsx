@@ -71,7 +71,7 @@ export default async function Home() {
   const income = summaries.reduce((sum, x) => sum + (x.data?.income_paise ?? 0), 0);
   const cashIn = summaries.reduce((sum, x) => sum + (x.data?.cash_in_paise ?? 0), 0);
   const qrIn = summaries.reduce((sum, x) => sum + (x.data?.qr_paise ?? 0), 0);
-  type Entry = { id: number; kind: keyof typeof t.kinds; service_name: string | null; amount_paise: number; created_at: string; created_by_name: string | null; cancelled_at: string | null };
+  type Entry = { id: number; kind: keyof typeof t.kinds; service_name: string | null; amount_paise: number; created_at: string; created_by_name: string | null; cancelled_at: string | null; ticket_number: string | null };
   const latestEntries = (entryLists ?? []).flatMap((x) => (x.data ?? []) as Entry[])
     .filter((e) => !e.cancelled_at).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 5);
   const leaveLeft = (balance?.data as { allowed: number; approved: number; pending: number }[] | null)?.[0];
@@ -129,11 +129,12 @@ export default async function Home() {
             </section>
 
             <section className="card tile">
-              <h2>{t.shopIncomeToday}</h2>
-              <strong className="big">{rs(income)}</strong>
+              <h2>{t.receivedToday}</h2>
+              <strong className="big">{rs(cashIn + qrIn)}</strong>
               <div className="mini">
                 <span>{t.cashIn}</span><b>{rs(cashIn)}</b>
                 <span>{t.qrReceived}</span><b>{rs(qrIn)}</b>
+                <span>{t.income}</span><b>{rs(income)}</b>
               </div>
             </section>
 
@@ -162,7 +163,7 @@ export default async function Home() {
               {!latestEntries.length && <p className="muted">{t.noEntries}</p>}
               {latestEntries.map((e) => (
                 <Link className="line" key={e.id} href="/book">
-                  <span>{e.service_name ?? t.kinds[e.kind]} <small className="muted">{e.created_by_name}</small></span>
+                  <span>{e.service_name ?? t.kinds[e.kind]} <small className="muted">{[e.ticket_number, e.created_by_name].filter(Boolean).join(' · ')}</small></span>
                   <b>{rs(e.amount_paise)}</b>
                 </Link>
               ))}

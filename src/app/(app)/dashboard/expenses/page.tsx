@@ -1,4 +1,5 @@
 import Link from '@/lib/link';
+import { Icon } from '@/lib/icons';
 import { rs, today } from '@/lib/day';
 import { done, optional, paise, text, type Notice } from '@/lib/form';
 import { t } from '@/lib/messages';
@@ -45,8 +46,8 @@ export default async function OwnerExpenses({ searchParams }: { searchParams: Pr
 
   return (
     <>
+      <Link className="back-link" href="/dashboard"><Icon name="back" />{t.dashboard}</Link>
       <h1>{t.ownerExpenses}</h1>
-      <p><Link href="/dashboard">{t.dashboard}</Link></p>
       <Flash {...await searchParams} />
       <form action={addExpense} className="card">
         <label>

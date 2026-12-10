@@ -1,4 +1,5 @@
 import Link from '@/lib/link';
+import { Icon } from '@/lib/icons';
 import { today } from '@/lib/day';
 import { t } from '@/lib/messages';
 import { requireUser } from '@/lib/session';
@@ -19,8 +20,8 @@ export default async function Renewals() {
 
   return (
     <>
+      <Link className="back-link" href="/dashboard"><Icon name="back" />{t.dashboard}</Link>
       <h1>{t.renewals}</h1>
-      <p><Link href="/dashboard">{t.dashboard}</Link></p>
       <Flash error={error?.message} />
       <p className="muted">{t.renewalsHelp}</p>
       {!rows.length && <p>{t.none}</p>}

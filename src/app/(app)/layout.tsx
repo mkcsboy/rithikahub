@@ -5,7 +5,7 @@ import { t } from '@/lib/messages';
 import { photoLinks } from '@/lib/photos';
 import { requireUser } from '@/lib/session';
 import { Avatar } from '@/lib/ui';
-import { MenuLinks, type Item } from './menu';
+import { MenuLinks, MoreSheet, type Item } from './menu';
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const { db, me } = await requireUser();
@@ -27,6 +27,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     { href: `/staff/${me.id}`, label: t.myProfile, icon: 'user' },
     { href: '/password', label: t.changePassword, icon: 'key' },
   ];
+  const inBar = ['/', '/tickets', '/book']; // on the phone bar already, so not repeated in More
   const signOut = (
     <form action="/signout" method="post">
       <button><Icon name="out" />{t.signOut}</button>
@@ -60,13 +61,17 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       </div>
 
       <nav className="dock" aria-label={t.more}>
-        <MenuLinks iconsOnly items={[places[0], { href: '/tickets', label: t.tickets, icon: 'ticket' }]} />
+        <MenuLinks short items={[places[0], { href: '/tickets', label: t.tickets, icon: 'ticket' }]} />
         <Link className="plus" href="/tickets/new" aria-label={t.newTicket}><Icon name="plus" /></Link>
-        <MenuLinks iconsOnly items={[{ href: '/book', label: t.dayBook, icon: 'book' }]} />
-        <details>
-          <summary aria-label={t.more}><Icon name="more" /></summary>
-          <div className="more nav"><MenuLinks items={[...places, ...mine]} />{signOut}</div>
-        </details>
+        <MenuLinks short items={[{ href: '/book', label: t.dayBook, icon: 'book' }]} />
+        <MoreSheet label={t.more}>
+          <Link className="sheet-me" href={`/staff/${me.id}`}>
+            <Avatar name={me.full_name} src={photo} />
+            <span><b>{me.full_name}</b><small>{job?.designation || t.roles[me.role]}</small></span>
+          </Link>
+          <div className="sheet-grid"><MenuLinks items={[...places.filter((p) => !inBar.includes(p.href)), ...mine.slice(1)]} /></div>
+          {signOut}
+        </MoreSheet>
       </nav>
     </div>
   );

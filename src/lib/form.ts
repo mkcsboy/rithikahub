@@ -1,4 +1,4 @@
-import { redirect } from 'next/navigation';
+import { redirect, RedirectType } from 'next/navigation';
 import { t } from './messages';
 
 export const text = (form: FormData, key: string) => String(form.get(key) ?? '').trim();
@@ -7,11 +7,12 @@ export const paise = (rupees: string | null) => (rupees === null ? null : Math.r
 export const rupees = (value: number | null) => (value === null ? '' : (value / 100).toFixed(2));
 
 // Return to a page with the result of a database call.
+// It replaces the page in the history, so Back skips the save and goes where the person came from.
 export function done(path: string, error?: { code?: string; message: string } | null): never {
   const next = path.includes('?') ? '&' : '?';
-  if (!error) redirect(`${path}${next}ok=1`);
+  if (!error) redirect(`${path}${next}ok=1`, RedirectType.replace);
   const message = error.code === '42501' ? t.notAllowed : error.message;
-  redirect(`${path}${next}error=${encodeURIComponent(message)}`);
+  redirect(`${path}${next}error=${encodeURIComponent(message)}`, RedirectType.replace);
 }
 
 export type Notice = { ok?: string; error?: string };
