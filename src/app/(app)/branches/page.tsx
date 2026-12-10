@@ -11,6 +11,7 @@ async function saveBranch(form: FormData) {
   const grace = optional(form, 'grace'); // on the edit form only
   const row = {
     name: text(form, 'name'), code: text(form, 'code').toUpperCase(),
+    phone: optional(form, 'phone')?.replace(/\D/g, '').slice(-10) ?? null,
     ...(grace !== null && { grace_minutes: Number(grace) }),
   };
   const id = text(form, 'id');
@@ -40,7 +41,7 @@ async function toggleBranch(form: FormData) {
 
 export default async function Branches({ searchParams }: { searchParams: Promise<Notice> }) {
   const { db, me } = await requireUser();
-  const { data: branches } = await db.from('branches').select('id, name, code, is_active, latitude, radius_m, grace_minutes').order('name');
+  const { data: branches } = await db.from('branches').select('id, name, code, phone, is_active, latitude, radius_m, grace_minutes').order('name');
   const owner = me.role === 'owner';
   return (
     <>
@@ -53,6 +54,7 @@ export default async function Branches({ searchParams }: { searchParams: Promise
             <span>{b.name} <span className="muted">{b.code}</span></span>
             <span className={`tag ${b.is_active ? 'good' : ''}`}>{b.is_active ? t.active : t.disabled}</span>
           </h2>
+          {b.phone && <p className="muted">{b.phone}</p>}
           {b.is_active && b.latitude === null && <p className="flash warn-flash">{t.locationNeeded}</p>}
           {owner && (
             <details>
@@ -61,6 +63,7 @@ export default async function Branches({ searchParams }: { searchParams: Promise
                 <input type="hidden" name="id" value={b.id} />
                 <Field label={t.name} name="name" defaultValue={b.name} required />
                 <Field label={t.code} name="code" defaultValue={b.code} required />
+                <Field label={t.shopPhone} name="phone" type="tel" inputMode="tel" defaultValue={b.phone ?? ''} />
                 <Field label={t.grace} name="grace" type="number" min="0" max="120" defaultValue={b.grace_minutes} required />
                 <button>{t.save}</button>
               </form>
@@ -87,6 +90,7 @@ export default async function Branches({ searchParams }: { searchParams: Promise
           <form action={saveBranch} className="card">
             <Field label={t.name} name="name" required />
             <Field label={t.code} name="code" required maxLength={6} />
+            <Field label={t.shopPhone} name="phone" type="tel" inputMode="tel" />
             <button>{t.add}</button>
           </form>
         </>

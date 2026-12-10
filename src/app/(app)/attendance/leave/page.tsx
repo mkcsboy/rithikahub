@@ -72,7 +72,7 @@ export default async function LeavePage({ searchParams }: { searchParams: Promis
       <h1>{t.leave}</h1>
       <Flash {...await searchParams} />
 
-      {!owner && mine && (
+      {me.role === 'staff' && mine && (
         <>
           <div className="card ink">
             <div className="muted">{t.leaveLeft}</div>

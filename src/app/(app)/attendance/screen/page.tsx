@@ -2,6 +2,7 @@ import { headers } from 'next/headers';
 import QRCode from 'qrcode';
 import { t } from '@/lib/messages';
 import { requireUser } from '@/lib/session';
+import { closeScreenAndLeave } from '../actions';
 import { Refresh } from './refresh';
 
 export default async function ShopScreen({ searchParams }: { searchParams: Promise<{ branch?: string }> }) {
@@ -22,7 +23,12 @@ export default async function ShopScreen({ searchParams }: { searchParams: Promi
       <p>{t.scanToMark}</p>
       {shop.latitude === null && <p className="warn">{t.noLocation}</p>}
       <div className="card qrcode" dangerouslySetInnerHTML={{ __html: image }} />
-      <Refresh serverNow={Date.now()} />
+      <p className="muted">{t.screenOpenNote}</p>
+      <form action={closeScreenAndLeave}>
+        <input type="hidden" name="branch" value={shop.id} />
+        <button className="plain">{t.closeScreen}</button>
+      </form>
+      <Refresh serverNow={Date.now()} branch={shop.id} />
     </>
   );
 }

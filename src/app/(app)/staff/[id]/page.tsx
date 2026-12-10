@@ -7,7 +7,7 @@ import { photoLinks } from '@/lib/photos';
 import { requireUser } from '@/lib/session';
 import { day } from '@/lib/tickets';
 import { Avatar, Field, Flash } from '@/lib/ui';
-import { addSalary, resetPhone, saveBasic, saveJob, setActive, uploadPhoto } from '../actions';
+import { addSalary, resetPhone, saveBasic, saveJob, setActive, setPassword, uploadPhoto } from '../actions';
 import { JobFields } from '../job-fields';
 
 export default async function StaffProfile({ params, searchParams }: {
@@ -121,6 +121,8 @@ export default async function StaffProfile({ params, searchParams }: {
             <button>{t.save}</button>
           </form>
 
+          {/* only staff are paid a salary here; managers and owners are not */}
+          {person.role === 'staff' && <>
           <h2>{t.salary}</h2>
           {salary?.map((s) => (
             <div className="card" key={s.id}>
@@ -134,6 +136,19 @@ export default async function StaffProfile({ params, searchParams }: {
             <Field label={t.notes} name="notes" />
             <button>{t.add}</button>
           </form>
+          </>}
+
+          {person.role !== 'owner' && (
+            <>
+              <h2>{t.setPassword}</h2>
+              <form action={setPassword} className="card">
+                <input type="hidden" name="id" value={id} />
+                <p className="muted">{t.setPasswordHelp}</p>
+                <Field label={t.newPasswordOwn} name="password" type="text" minLength={10} autoComplete="new-password" required />
+                <button>{t.save}</button>
+              </form>
+            </>
+          )}
 
           {id !== me.id && (
             <form action={setActive}>

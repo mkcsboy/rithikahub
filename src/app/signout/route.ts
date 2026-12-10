@@ -10,6 +10,15 @@ async function signOut(request: NextRequest) {
   return NextResponse.redirect(url, 303);
 }
 
-// GET is used when a deactivated person is sent here; the button uses POST.
-export const GET = signOut;
+// The button uses POST. GET is only for a deactivated person, whom the app sends here;
+// a link from anywhere else cannot sign an active person out.
+export async function GET(request: NextRequest) {
+  const db = await server();
+  const { data: { user } } = await db.auth.getUser();
+  const { data: me } = user
+    ? await db.from('profiles').select('is_active').eq('id', user.id).maybeSingle()
+    : { data: null };
+  if (me?.is_active) return NextResponse.redirect(new URL('/', request.url), 303);
+  return signOut(request);
+}
 export const POST = signOut;

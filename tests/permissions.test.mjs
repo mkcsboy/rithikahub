@@ -572,6 +572,15 @@ test('attendance: fresh code, near the shop, own phone, one in and one out', asy
   await assert.rejects(mark(STAFF, 'in', { lat: 13.0120 }), /metres from the shop/); // about 220 m away
   await assert.rejects(mark(STAFF, 'out'), /no open check-in/);
   await denied(mark(OTHER, 'in'));
+  await denied(mark(MANAGER, 'in')); // the manager runs the shop screen and does not check in
+  // a closed screen: even a fresh code stops working
+  const fresh = await codeNow();
+  await as(STAFF, 'select public.close_screen($1)', [A]); // staff cannot close it: nothing changes
+  assert.equal((await db.query('select screen_until > now() open from public.branch_secrets where branch_id = $1', [A])).rows[0].open, true);
+  await as(MANAGER, 'select public.close_screen($1)', [A]);
+  await assert.rejects(mark(STAFF, 'in', { code: fresh }), /screen is closed/);
+  await db.query(`update public.branch_secrets set screen_until = now() - interval '1 second' where branch_id = $1`, [A]);
+  await assert.rejects(mark(STAFF, 'in', { code: fresh }), /screen is closed/); // left open on a hidden tab: it runs out
   await mark(STAFF, 'in');
   await assert.rejects(mark(STAFF, 'in'), /already checked in/);
   await assert.rejects(mark(STAFF, 'out', { from: phone('new') }), /registered phone/);
@@ -607,15 +616,23 @@ test('attendance day: late, present, absent, weekly off, holiday; corrections ar
 
   await came(STAFF, '09:40:59');   // within the 10 minutes
   await came(COLLEAGUE, '09:41');  // one minute past
-  assert.deepEqual(await states(), { [MANAGER]: 'absent', [STAFF]: 'present', [COLLEAGUE]: 'late' });
+  // the manager runs the shop and is not on the attendance list
+  assert.deepEqual(await states(), { [STAFF]: 'present', [COLLEAGUE]: 'late' });
   assert.deepEqual(await states(STAFF), {}); // staff do not get the branch view
 
-  await as(OWNER, 'select public.set_weekly_off($1, $2::smallint)', [MANAGER, day.w]);
+  await db.query('delete from public.attendance where profile_id = $1', [COLLEAGUE]);
+  assert.equal((await states())[COLLEAGUE], 'absent');
+  await as(OWNER, 'select public.set_weekly_off($1, $2::smallint)', [COLLEAGUE, day.w]);
   await denied(as(MANAGER, 'select public.set_weekly_off($1, $2::smallint)', [STAFF, 1]));
-  assert.equal((await states())[MANAGER], 'weekly_off');
+  assert.equal((await states())[COLLEAGUE], 'weekly_off');
+  await as(OWNER, 'select public.set_weekly_off($1, null)', [COLLEAGUE]);
+  await came(COLLEAGUE, '09:41');
   await denied(as(MANAGER, `insert into public.holidays values ($1, 'x')`, [day.d]));
   await as(OWNER, `insert into public.holidays values ($1, 'Festival')`, [day.d]);
-  assert.deepEqual(await states(), { [MANAGER]: 'holiday', [STAFF]: 'present', [COLLEAGUE]: 'late' });
+  assert.deepEqual(await states(), { [STAFF]: 'present', [COLLEAGUE]: 'late' });
+  await db.query('delete from public.attendance where profile_id = $1', [STAFF]);
+  assert.equal((await states())[STAFF], 'holiday');
+  await came(STAFF, '09:40:59');
 
   const correct = (user, target, { from = '09:30', to = '18:00', why = 'phone was dead', branch = A } = {}) =>
     as(user, 'select public.correct_attendance($1, $2, $3, $4, $5, $6)', [target, branch, day.d, from, to, why]);
@@ -678,9 +695,7 @@ test('leave: apply, recommend, approve, balance, and it shows on the daily view'
   const year = start.slice(0, 4);
   const view = await as(MANAGER, 'select * from public.attendance_day($1, $2)', [A, await at(0)]);
   assert.equal(view.find((r) => r.profile_id === STAFF).state, 'on_leave', year);
-  await apply(MANAGER, 7, 7);
-  const own = (await list(MANAGER)).find((l) => l.profile_id === MANAGER);
-  await denied(as(MANAGER, `select public.recommend_leave($1, true, '')`, [own.id]));
+  await denied(apply(MANAGER, 7, 7)); // managers do not apply for leave
 
   await denied(as(COLLEAGUE, 'select public.cancel_leave($1)', [request.id]));
   await as(STAFF, 'select public.cancel_leave($1)', [request.id]); // approved but not started
@@ -866,4 +881,36 @@ test('customer tracking links are gone from the database', async () => {
     where n.nspname = 'public' and (proname like 'track\_%' or proname in ('share_ticket', 'current_link', 'linked_ticket'))`);
   assert.deepEqual(left.rows, []);
   assert.equal((await db.query(`select to_regclass('public.ticket_links') t`)).rows[0].t, null);
+});
+
+// ---- Daily WhatsApp report ----
+test('daily report: only the server reads it; each owner keeps their own WhatsApp key', async () => {
+  for (const user of [OWNER, MANAGER, STAFF]) {
+    await denied(as(user, 'select public.daily_report(public.today())'));
+    await denied(as(user, 'select * from public.report_recipients()'));
+    await denied(as(user, 'select * from public.daily_reports'));
+  }
+  // only an owner saves a key, and only their own
+  await as(OWNER, `insert into public.owner_alerts (profile_id, phone, api_key) values ($1, '+919000000001', 'k1')`, [OWNER]);
+  await denied(as(MANAGER, `insert into public.owner_alerts (profile_id, phone, api_key) values ($1, '+919000000002', 'k2')`, [MANAGER]));
+  await denied(as(OWNER, `insert into public.owner_alerts (profile_id, phone, api_key) values ($1, '+919000000003', 'k3')`, [STAFF]));
+  assert.equal(await count(MANAGER, 'public.owner_alerts'), 0);
+  assert.equal(await count(OWNER, 'public.owner_alerts'), 1);
+  await assert.rejects(as(OWNER, `update public.owner_alerts set phone = '12345' where profile_id = $1`, [OWNER]), /check constraint/);
+
+  assert.deepEqual(await server('select phone, api_key from public.report_recipients()'), [{ phone: '+919000000001', api_key: 'k1' }]);
+  const report = (await server('select public.daily_report(public.today()) r'))[0].r;
+  const a = report.branches.find((b) => b.name === 'A');
+  assert.ok(a, 'active branches are listed');
+  assert.equal(typeof a.revenue, 'number');
+  assert.ok(['closed', 'counted', 'expected', 'new_tickets', 'delivered', 'collected', 'expense'].every((k) => k in a));
+  assert.ok(['owner_expenses', 'dues', 'due', 'overdue'].every((k) => k in report));
+  await server('delete from public.owner_alerts');
+});
+
+// ---- Nightly backup ----
+test('backup: every table of the app is in the nightly copy', async () => {
+  const { TABLES } = await import('../worker/backup.mjs');
+  const all = (await db.query(`select tablename from pg_tables where schemaname = 'public' order by 1`)).rows.map((r) => r.tablename);
+  assert.deepEqual([...TABLES].sort(), all);
 });

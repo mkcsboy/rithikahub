@@ -9,7 +9,9 @@ import { clock, myDay } from './today';
 
 export default async function Attendance({ searchParams }: { searchParams: Promise<Notice> }) {
   const { db, me } = await requireUser();
-  const mine = await myDay(db, me.id);
+  const staff = me.role === 'staff';
+  // only staff mark attendance; managers and owners run the shop screen
+  const mine = staff ? await myDay(db, me.id) : null;
   const { data: branches } = me.role === 'staff'
     ? { data: null }
     : await db.from('branches').select('id, name').eq('is_active', true).order('name');
@@ -33,15 +35,15 @@ export default async function Attendance({ searchParams }: { searchParams: Promi
     <>
       <h1>{t.attendance}</h1>
       <Flash {...await searchParams} />
-      <div className="att-grid">
-        <section className="card checkin">
+      <div className={staff ? 'att-grid' : undefined}>
+        {staff && <section className="card checkin">
           <div className="muted">{t.today}, {date}</div>
           <strong className="clock-big">{mine ? clock(mine.check_out ?? mine.check_in) : '—'}</strong>
           <span className={`tag ${mine ? 'good' : 'warn-tag'}`}>
             {!mine ? t.notYetIn : mine.check_out ? t.inAndOut(clock(mine.check_in), clock(mine.check_out)) : t.inSince(clock(mine.check_in))}
           </span>
           <p className="muted">{t.scanToMark}</p>
-        </section>
+        </section>}
 
         <section className="card">
           <div className="quick">

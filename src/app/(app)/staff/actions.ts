@@ -120,3 +120,18 @@ export async function resetPhone(form: FormData) {
   const { error } = await db.rpc('reset_phone', { target });
   done(`/staff/${target}`, error);
 }
+
+// The owner gives a staff member or manager a new password when they forget theirs.
+// Not for owners: each owner changes their own on the Change password page.
+export async function setPassword(form: FormData) {
+  const { db, me } = await requireUser();
+  const target = text(form, 'id');
+  const page = `/staff/${target}`;
+  if (me.role !== 'owner') done(page, { message: t.notAllowed });
+  const { data: person } = await db.from('profiles').select('role').eq('id', target).maybeSingle();
+  if (!person || person.role === 'owner') done(page, { message: t.notAllowed });
+  const password = String(form.get('password'));
+  if (password.length < 10 || /^\d+$/.test(password)) done(page, { message: t.weakPassword });
+  const { error } = await admin().auth.admin.updateUserById(target, { password });
+  done(page, error);
+}

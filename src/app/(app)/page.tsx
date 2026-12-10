@@ -37,8 +37,8 @@ export default async function Home() {
     owner ? db.rpc('report', { first_day: fortnight[0], last_day: now }) : null,
     // the owner has the money charts; everyone else gets their own work and day
     owner ? null : db.rpc('ticket_list', { view_name: 'open' }),
-    owner ? null : myDay(db, me.id),
-    owner ? null : db.rpc('my_leave_balance'),
+    runs ? null : myDay(db, me.id),
+    runs ? null : db.rpc('my_leave_balance'),
     owner ? null : Promise.all(branches.map((b) => db.rpc('day_entries', { branch: b.id, day: now }))),
   ]);
   const error = branchError ?? summaries.find((s) => s.error)?.error ?? closings.error ?? overdue.error ?? dues.error
@@ -109,7 +109,9 @@ export default async function Home() {
         <Link href="/tickets/new" className="first"><Icon name="ticket" />{t.newTicket}</Link>
         <Link href="/book"><Icon name="book" />{t.addEntry}</Link>
         <Link href="/closing"><Icon name="lock" />{t.closeDay}</Link>
-        <Link href="/attendance"><Icon name="clock" />{t.checkIn}</Link>
+        {runs
+          ? <Link href="/attendance"><Icon name="clock" />{t.attendance}</Link>
+          : <Link href="/attendance"><Icon name="clock" />{t.checkIn}</Link>}
       </div>
     </section>
   );
@@ -149,14 +151,14 @@ export default async function Home() {
               </div>
             </section>
 
-            <section className="card tile checkin">
+            {!runs && <section className="card tile checkin">
               <h2>{t.myDay}</h2>
               <strong className="clock-big">{mineDay ? clock(mineDay.check_out ?? mineDay.check_in) : '—'}</strong>
               <span className={`tag ${mineDay ? 'good' : 'warn-tag'}`}>
                 {!mineDay ? t.notYetIn : mineDay.check_out ? t.inAndOut(clock(mineDay.check_in), clock(mineDay.check_out)) : t.inSince(clock(mineDay.check_in))}
               </span>
               {leaveLeft && <span className="muted">{t.leaveLeft}: {leaveLeft.allowed - leaveLeft.approved - leaveLeft.pending} {t.days}</span>}
-            </section>
+            </section>}
 
             <section className="card tile wide">
               <h2 className="split">{t.dueSoon} <Link href="/tickets" className="more-link">{t.tickets}</Link></h2>

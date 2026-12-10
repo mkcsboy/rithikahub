@@ -9,6 +9,7 @@
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   // customers' document copies: private, no public address
   "r2_buckets": [{ "binding": "DOCUMENTS", "bucket_name": "rithikahub-docs-asia" }],
-  // every night at 2:00 India time: delete document copies past 45 days
-  "triggers": { "crons": ["30 20 * * *"] }
+  // 2:00 am India time: back up all data, and delete document copies past 45 days.
+  // 10:30 pm and 11 pm India time: the owners' WhatsApp report (10:30 if all shops closed, else 11).
+  "triggers": { "crons": ["30 20 * * *", "0,30 17 * * *"] }
 }

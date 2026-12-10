@@ -473,3 +473,12 @@ details.act form { margin-top: 10px; padding: 14px; border-radius: 16px; backgro
   .split-page .add-entry { position: static; align-self: start; max-height: 100%; }
   .scroll-area > .stats { margin-top: 0; }
 }
+
+/* small laptop screens: the Day book form puts two boxes in a row, so Add stays in view */
+@media (min-width: 1001px) and (max-height: 820px) {
+  .add-entry form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 10px; }
+  .add-entry form > label { margin-bottom: 0.6rem; }
+  .add-entry form > :is(button, label:has([name='note']), label:has([name='service'])) { grid-column: 1 / -1; }
+  .add-entry form input, .add-entry form select { min-height: 42px; padding-block: 0.55rem; }
+  .add-entry .chips { margin-bottom: 10px; }
+}

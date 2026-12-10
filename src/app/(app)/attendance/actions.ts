@@ -36,3 +36,14 @@ export async function correctAttendance(form: FormData) {
   });
   done(`/attendance/day?branch=${branch}&date=${date}`, error);
 }
+
+// The shop screen was closed or left: its code stops working at once.
+export async function closeScreen(branch: string) {
+  const { db } = await requireUser();
+  await db.rpc('close_screen', { branch });
+}
+
+export async function closeScreenAndLeave(form: FormData) {
+  await closeScreen(text(form, 'branch'));
+  done('/attendance');
+}
