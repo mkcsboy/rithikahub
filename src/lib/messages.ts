@@ -11,6 +11,8 @@ export const t = {
   inactive: 'This account is not active. Ask the owner.',
   home: 'Home',
   more: 'More',
+  smallMenu: 'Show icons only',
+  fullMenu: 'Show the full menu',
   overview: 'Overview',
   income7: 'Income, last 7 days',
   vsWeekBefore: (percent: number) => `${percent >= 0 ? '+' : ''}${percent}% on the 7 days before`,

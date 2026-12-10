@@ -53,16 +53,9 @@ export default async function ClosingPage({ searchParams }: { searchParams: Prom
       <DayPicker branches={branches} branch={branch.id} date={date} />
       <Flash ok={query.ok} error={query.error} />
 
-      <div className="closing-grid">
-      {totals && (
-        <section className="card">
-          <h2>{t.expectedCash}</h2>
-          <p className="muted">{t.expectedWhy}</p>
-          <Waterfall opening={totals.opening_paise} cashIn={totals.cash_in_paise} cashOut={totals.cash_out_paise} />
-        </section>
-      )}
-
-      <section className="card">
+      {/* the count form stays in view on a computer; the figures beside it scroll */}
+      <div className="split-page">
+      <section className="card add-entry">
       <h2>{t.countTheCash}</h2>
       <form action={closeDay} key={history.length}>
         {hidden}
@@ -78,6 +71,16 @@ export default async function ClosingPage({ searchParams }: { searchParams: Prom
         </ul>
       )}
       </section>
+
+
+      <div className="list-col stack">
+      {totals && (
+        <section className="card">
+          <h2>{t.expectedCash}</h2>
+          <p className="muted">{t.expectedWhy}</p>
+          <Waterfall opening={totals.opening_paise} cashIn={totals.cash_in_paise} cashOut={totals.cash_out_paise} />
+        </section>
+      )}
 
       {latest && (
         <section className="card">
@@ -100,7 +103,6 @@ export default async function ClosingPage({ searchParams }: { searchParams: Prom
           )}
         </section>
       )}
-      </div>
 
       <h2>{t.wallets}</h2>
       <div className="cards-grid">
@@ -170,6 +172,8 @@ export default async function ClosingPage({ searchParams }: { searchParams: Prom
           </div>
         </>
       )}
+      </div>
+      </div>
     </>
   );
 }

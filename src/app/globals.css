@@ -36,6 +36,22 @@ h2 { font-size: 1.1rem; margin: 2rem 0 0.9rem; }
 .nav a[aria-current='page'] { background: var(--side-on); color: #fff; }
 .nav svg { width: 18px; height: 18px; flex: none; }
 .nav-sep { margin-top: auto; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.side { transition: width 0.2s ease; }
+.side-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 2px; }
+.side-head .brand { min-width: 0; gap: 8px; padding-left: 2px; font-size: 17px; }
+.side-head .brand img { height: 31px; }
+.brand span, .nav span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side-toggle { flex: none; display: grid; place-items: center; width: 30px; height: 34px; margin-top: 2px; border: 0; border-radius: 10px; background: none; color: var(--side-text); cursor: pointer; }
+.side-toggle:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+.side-toggle svg { width: 18px; height: 18px; }
+/* icons only: names stay for screen readers and show on hover */
+.slim .side { width: 76px; }
+.slim .side-box { padding: 16px 10px; }
+.slim .side-head { flex-direction: column; align-items: center; gap: 8px; padding-bottom: 12px; }
+.slim .brand { padding: 2px 0; }
+.slim .brand img { height: 28px; }
+.slim .brand span, .slim .nav span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.slim .nav a, .slim .nav button { justify-content: center; padding: 8px 0; }
 .content { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
 .topbar { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 78rem; padding: 0 4px; }
 .search { flex: 1; display: flex; align-items: center; gap: 10px; padding: 0 18px; border-radius: 999px; }
@@ -188,6 +204,18 @@ button:disabled { opacity: 0.5; cursor: default; }
 .tile { margin: 0; display: flex; flex-direction: column; gap: 10px; }
 .tile h2 { margin: 0 0 4px; font-size: 1rem; display: flex; align-items: center; gap: 8px; }
 .tile h2.split { justify-content: space-between; }
+/* home tiles: tighter rows so the owner's home fits one laptop screen */
+.tile .line { padding: 9px 0; }
+@media (min-width: 761px) { .quick a { min-height: 40px; padding: 8px 12px; } }
+/* the owner's home fits the screen on a computer: tiles share the height, a long list scrolls inside its tile */
+@media (min-width: 1101px) and (min-height: 600px) {
+  main:has(> .bento.fit) { display: flex; flex-direction: column; overflow: hidden; }
+  .bento.fit { flex: 1 1 0; min-height: 0; grid-auto-rows: minmax(0, 1fr); }
+  .bento.fit > .tile { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+  .bento.fit .chart { flex: 1 1 0; min-height: 50px; }
+  .bento.fit .quick { gap: 5px; }
+  .bento.fit .quick a { min-height: 0; padding: 7px 12px; }
+}
 .wide { grid-column: span 2; }
 .tall { grid-row: span 2; }
 .big { font-size: 2rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }
@@ -246,9 +274,9 @@ a.card.tk.hot .muted, a.card.tk.hot .money { color: #f0c27a; }
 .split-page { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 18px; align-items: start; }
 .split-page .card { margin: 0; }
 .split-page > * { min-width: 0; }
-.split-page .entries { order: -1; }
+.split-page > .entries, .split-page > .list-col { order: -1; }
 .split-page .add-entry { position: sticky; top: 14px; }
-.add-entry h2, .entries h2, .closing-grid h2 { margin-top: 0; font-size: 1.05rem; }
+.add-entry h2, .entries h2 { margin-top: 0; font-size: 1.05rem; }
 h2.split { display: flex; justify-content: space-between; align-items: center; }
 .entry { position: relative; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .entry > .muted, .entry > .note { margin-top: 3px; }
@@ -258,17 +286,19 @@ h2.split { display: flex; justify-content: space-between; align-items: center; }
 .entry-head .amt { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .entry details { margin-top: 4px; }
 .entry summary { font-size: 0.8rem; color: var(--muted); cursor: pointer; }
-.closing-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; margin-top: 14px; }
-.closing-grid .card { margin: 0; }
+.stack { display: flex; flex-direction: column; gap: 18px; }
+.stack > * { flex: none; }
+.stack > h2 { margin-bottom: -4px; }
+.stack .cards-grid, .stack .summary { margin: 0; }
 .card .totals { background: none; box-shadow: none; border: 0; padding: 0; margin: 0; backdrop-filter: none; }
-.waterfall { margin-top: 8px; }
+.waterfall { margin-top: 8px; max-height: 260px; }
 .waterfall .base { fill: var(--muted); opacity: 0.45; }
 .waterfall .in { fill: var(--c1); }
 .waterfall .out { fill: var(--c2); }
 .waterfall .total { fill: var(--ink); }
 .waterfall text { font-size: 12px; }
 .waterfall .value { fill: var(--text); font-weight: 700; font-size: 13px; }
-@media (max-width: 1000px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .split-page, .closing-grid { grid-template-columns: 1fr; } .split-page .entries { order: 0; } .split-page .add-entry { position: static; } }
+@media (max-width: 1000px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .split-page { grid-template-columns: 1fr; } .split-page > .entries, .split-page > .list-col { order: 0; } .split-page .add-entry { position: static; } }
 @media (max-width: 620px) { .stats .big { font-size: 1.35rem; } .stats .card.ink, .stats .card:nth-child(4) { grid-column: 1 / -1; } .stats .card.ink .big { font-size: 2rem; } .waterfall text { font-size: 15px; } .waterfall .value { font-size: 16px; } }
 
 /* ---------- attendance and staff ---------- */
@@ -418,7 +448,7 @@ details.act form { margin-top: 10px; padding: 14px; border-radius: 16px; backgro
 
 @media (max-width: 620px) {
   .card { padding: 18px; }
-  .bento, .stats, .split-page, .cards-grid, .board, .closing-grid { gap: 14px; }
+  .bento, .stats, .split-page, .cards-grid, .board, .stack { gap: 14px; }
   .summary { grid-template-columns: minmax(0, 1fr); }
   .summary > div { padding: 16px 18px; }
   .summary-item { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; border-left: 0; border-top: 1px solid var(--line); }
@@ -426,3 +456,20 @@ details.act form { margin-top: 10px; padding: 14px; border-radius: 16px; backgro
   .summary-item .muted:last-child:not(:first-child) { flex-basis: 100%; }
 }
 .card > .entry:last-child { padding-bottom: 2px; }
+
+/* ---------- computer screens: the menu and top bar never move ----------
+   Only the page area scrolls. Day book, Services and Closing keep their form in view and
+   scroll the list beside it; the Dashboard keeps its filters in view. Phones scroll as before. */
+@media (min-width: 1001px) and (min-height: 600px) {
+  .shell { height: 100dvh; min-height: 0; }
+  .content { min-height: 0; }
+  /* the page area runs to the window edge, so its scroll bar sits there; the text keeps its width */
+  main { flex: 1; min-height: 0; overflow-y: auto; max-width: none; padding-right: max(4px, calc(100% - 78rem)); scrollbar-width: thin; }
+  main:has(> .split-page), main:has(> .scroll-area) { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 14px; }
+  main > * { flex: none; }
+  main > .split-page, main > .scroll-area { flex: 1 1 0; min-height: 0; }
+  main > .split-page { align-items: stretch; }
+  .split-page > *, .scroll-area { min-height: 0; overflow-y: auto; scrollbar-width: thin; overscroll-behavior: contain; }
+  .split-page .add-entry { position: static; align-self: start; max-height: 100%; }
+  .scroll-area > .stats { margin-top: 0; }
+}

@@ -1,14 +1,16 @@
 import Link from '@/lib/link';
+import { cookies } from 'next/headers';
 import type { ReactNode } from 'react';
 import { Icon } from '@/lib/icons';
 import { t } from '@/lib/messages';
 import { photoLinks } from '@/lib/photos';
 import { requireUser } from '@/lib/session';
 import { Avatar } from '@/lib/ui';
-import { MenuLinks, MoreSheet, type Item } from './menu';
+import { MenuLinks, MoreSheet, SideToggle, type Item } from './menu';
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const { db, me } = await requireUser();
+  const slim = (await cookies()).get('side')?.value === 'slim'; // side menu shows icons only
   // photo and job title for the corner of the top bar
   const { data: job } = await db.from('staff_details').select('designation, photo_path').eq('profile_id', me.id).maybeSingle();
   const photo = job?.photo_path ? (await photoLinks(db, [job.photo_path])).get(job.photo_path) : null;
@@ -30,15 +32,18 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const inBar = ['/', '/tickets', '/book']; // on the phone bar already, so not repeated in More
   const signOut = (
     <form action="/signout" method="post">
-      <button><Icon name="out" />{t.signOut}</button>
+      <button title={t.signOut}><Icon name="out" /><span>{t.signOut}</span></button>
     </form>
   );
 
   return (
-    <div className="shell">
+    <div className={slim ? 'shell slim' : 'shell'}>
       <aside className="side">
         <div className="side-box">
-          <Link className="brand" href="/"><img src="/brand/mark.webp" alt="" width={55} height={34} />{t.appName}</Link>
+          <div className="side-head">
+            <Link className="brand" href="/" aria-label={t.appName}><img src="/brand/mark.webp" alt="" width={55} height={34} /><span>{t.appName}</span></Link>
+            <SideToggle slim={slim} labels={{ small: t.smallMenu, full: t.fullMenu }} />
+          </div>
           <nav className="nav"><MenuLinks items={places} /></nav>
           <nav className="nav nav-sep"><MenuLinks items={mine} />{signOut}</nav>
         </div>

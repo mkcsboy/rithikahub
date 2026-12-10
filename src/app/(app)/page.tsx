@@ -102,12 +102,23 @@ export default async function Home() {
     .map((source) => ({ source, paise: rows.filter((r) => r.day >= fortnight[7] && r.source === source).reduce((s, r) => s + r.revenue, 0) }))
     .sort((a, b) => b.paise - a.paise).slice(0, 4);
   const kinds: Record<string, string> = t.kinds;
+  const quickActions = (
+    <section className="card tile">
+      <h2>{t.quickActions}</h2>
+      <div className="quick">
+        <Link href="/tickets/new" className="first"><Icon name="ticket" />{t.newTicket}</Link>
+        <Link href="/book"><Icon name="book" />{t.addEntry}</Link>
+        <Link href="/closing"><Icon name="lock" />{t.closeDay}</Link>
+        <Link href="/attendance"><Icon name="clock" />{t.checkIn}</Link>
+      </div>
+    </section>
+  );
 
   return (
     <>
       <h1>{t.welcome}, {me.full_name}</h1>
       <Flash error={error?.message} />
-      <div className="bento">
+      <div className={`bento${owner ? ' fit' : ''}`}>
         {!owner && (
           <>
             <section className={`card tile wide${open.length ? ' tall' : ''}`}>
@@ -172,13 +183,13 @@ export default async function Home() {
         )}
 
         {owner && (
-          <section className="card tile wide tall">
+          <section className="card tile wide">
             <h2>{t.income7}</h2>
             <div className="headline">
               <strong className="big">{rs(thisWeek)}</strong>
               {change !== null && <span className={`tag ${change >= 0 ? 'good' : 'bad'}`}>{t.vsWeekBefore(change)}</span>}
             </div>
-            <IncomeChart points={week} />
+            <IncomeChart points={week} low />
             <p className="legend"><span /> {t.revenue} <span className="out" /> {t.ownerExpenses}</p>
           </section>
         )}
@@ -189,7 +200,10 @@ export default async function Home() {
           <p className="muted">{cash.map((c) => `${c.name} ${rs(c.paise)}`).join(', ')}</p>
         </section>
 
-        <section className="card tile tall">
+        {/* the owner's first row: income, cash and the quick buttons, all seen without scrolling */}
+        {owner && quickActions}
+
+        <section className={`card tile${owner ? '' : ' tall'}`}>
           <h2 className="split">{t.needsAction} <strong className="big">{actionCount}</strong></h2>
           {actions.map((a) => (
             <Link className="line" key={a.label} href={a.href}>
@@ -217,7 +231,7 @@ export default async function Home() {
         </section>
 
         {people.size > 0 && (
-          <section className={`card tile ${owner ? 'wide' : ''}`}>
+          <section className="card tile">
             <h2>{t.attendanceToday}</h2>
             <div className="people">
               {[...people.values()].map((p) => (
@@ -244,15 +258,7 @@ export default async function Home() {
           </section>
         )}
 
-        <section className="card tile">
-          <h2>{t.quickActions}</h2>
-          <div className="quick">
-            <Link href="/tickets/new" className="first"><Icon name="ticket" />{t.newTicket}</Link>
-            <Link href="/book"><Icon name="book" />{t.addEntry}</Link>
-            <Link href="/closing"><Icon name="lock" />{t.closeDay}</Link>
-            <Link href="/attendance"><Icon name="clock" />{t.checkIn}</Link>
-          </div>
-        </section>
+        {!owner && quickActions}
       </div>
     </>
   );

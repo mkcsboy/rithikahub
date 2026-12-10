@@ -149,6 +149,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </p>
       </div>
 
+      {/* the filters stay in view on a computer; the figures under them scroll */}
+      <div className="scroll-area">
       <div className="stats four">
         {kpis.map((k, i) => (
           <div key={k.label} className={i === 2 ? 'card ink' : 'card'}>
@@ -251,6 +253,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             ))}
           </Link>
         </section>
+      </div>
       </div>
     </>
   );

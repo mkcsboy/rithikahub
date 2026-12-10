@@ -12,8 +12,8 @@ const short = (paise: number) => {
 };
 
 // Revenue as a filled area, expenses as a line, oldest day on the left. Drawn on the server.
-export function IncomeChart({ points, wide }: { points: Point[]; wide?: boolean }) {
-  const W = wide ? 900 : 420, H = wide ? 300 : 200;
+export function IncomeChart({ points, wide, low }: { points: Point[]; wide?: boolean; low?: boolean }) {
+  const W = wide ? 900 : 420, H = wide ? 300 : low ? 115 : 200;
   const top = Math.max(1, ...points.flatMap((p) => [p.revenue, p.expense]));
   const step = Math.pow(10, Math.floor(Math.log10(top)));
   const max = Math.ceil(top / step) * step;

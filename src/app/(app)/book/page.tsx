@@ -51,16 +51,6 @@ export default async function DayBook({ searchParams }: { searchParams: Promise<
       <DayPicker branches={branches} branch={branch.id} date={date} />
       <Flash ok={query.ok} error={query.error} />
 
-      {totals && (
-        <Stats cards={[
-          { label: t.expectedCash, value: totals.expected_paise,
-            note: t.openingInOut(rs(totals.opening_paise), rs(totals.cash_in_paise), rs(totals.cash_out_paise)) },
-          { label: t.cashIn, value: totals.cash_in_paise },
-          { label: t.qrReceived, value: totals.qr_paise },
-          { label: t.income, value: totals.income_paise, note: t.expensesOf(rs(totals.expense_paise)) },
-        ]} />
-      )}
-
       <div className="split-page">
       <section className="card add-entry">
       <h2>{t.addEntry}</h2>
@@ -108,6 +98,17 @@ export default async function DayBook({ searchParams }: { searchParams: Promise<
       </section>
 
 
+      {/* the day's totals scroll with the entries, so the form beside them has the full height */}
+      <div className="list-col stack">
+      {totals && (
+        <Stats cards={[
+          { label: t.expectedCash, value: totals.expected_paise,
+            note: t.openingInOut(rs(totals.opening_paise), rs(totals.cash_in_paise), rs(totals.cash_out_paise)) },
+          { label: t.cashIn, value: totals.cash_in_paise },
+          { label: t.qrReceived, value: totals.qr_paise },
+          { label: t.income, value: totals.income_paise, note: t.expensesOf(rs(totals.expense_paise)) },
+        ]} />
+      )}
       <section className="card entries">
       <h2 className="split">{t.entries} {!!entries?.length && <span className="tag">{t.entriesCount(entries.length)}</span>}</h2>
       {!entries?.length && <Empty icon="book" title={t.noEntries} hint={t.emptyEntries} />}
@@ -142,6 +143,7 @@ export default async function DayBook({ searchParams }: { searchParams: Promise<
         </div>
       ))}
       </section>
+      </div>
       </div>
     </>
   );

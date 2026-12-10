@@ -1,6 +1,6 @@
 'use client';
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from '@/lib/link';
 import { Icon, type IconName } from '@/lib/icons';
 
@@ -13,12 +13,30 @@ export function MenuLinks({ items, short }: { items: Item[]; short?: boolean }) 
   return items.map(({ href, label, icon }) => {
     const here = href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`);
     return (
-      <Link key={href} href={href} aria-current={here ? 'page' : undefined}>
+      <Link key={href} href={href} aria-current={here ? 'page' : undefined} title={short ? undefined : label}>
         <Icon name={icon} />
-        {short ? <span>{label}</span> : label}
+        <span>{label}</span>
       </Link>
     );
   });
+}
+
+// Computer screens: the side menu can shrink to its icons. The choice is kept in a cookie,
+// so the next page is drawn the same way from the start.
+export function SideToggle({ slim, labels }: { slim: boolean; labels: { small: string; full: string } }) {
+  const [small, setSmall] = useState(slim);
+  const flip = () => {
+    const next = !small;
+    setSmall(next);
+    document.querySelector('.shell')?.classList.toggle('slim', next);
+    document.cookie = `side=${next ? 'slim' : 'full'}; path=/; max-age=31536000; samesite=lax`;
+  };
+  const label = small ? labels.full : labels.small;
+  return (
+    <button type="button" className="side-toggle" onClick={flip} aria-label={label} title={label} aria-expanded={!small}>
+      <Icon name="panel" />
+    </button>
+  );
 }
 
 // The phone "More" sheet. It slides down as soon as a page is picked, and again once that page is open.

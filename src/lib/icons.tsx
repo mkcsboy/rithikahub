@@ -17,6 +17,7 @@ const paths = {
   plus: 'M12 5v14M5 12h14',
   back: 'M15 5l-7 7 7 7',
   mail: 'M3 6h18v12H3zM3 7l9 6 9-6',
+  panel: 'M4 4h16v16H4zM9 4v16',
 };
 
 export type IconName = keyof typeof paths;
