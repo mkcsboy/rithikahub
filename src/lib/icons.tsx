@@ -13,9 +13,9 @@ const paths = {
   key: 'M14 4a6 6 0 11-5.3 8.8L3 18.5V21h3v-2h2v-2h2l1.2-1.2A6 6 0 0114 4zM16 8h.01',
   out: 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10',
   search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4',
-  moon: 'M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
   plus: 'M12 5v14M5 12h14',
+  mail: 'M3 6h18v12H3zM3 7l9 6 9-6',
 };
 
 export type IconName = keyof typeof paths;

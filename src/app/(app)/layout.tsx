@@ -2,13 +2,16 @@ import Link from '@/lib/link';
 import type { ReactNode } from 'react';
 import { Icon } from '@/lib/icons';
 import { t } from '@/lib/messages';
+import { photoLinks } from '@/lib/photos';
 import { requireUser } from '@/lib/session';
-import { ThemeButton } from '@/lib/theme';
-import { initials } from '@/lib/ui';
+import { Avatar } from '@/lib/ui';
 import { MenuLinks, type Item } from './menu';
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
-  const { me } = await requireUser();
+  const { db, me } = await requireUser();
+  // photo and job title for the corner of the top bar
+  const { data: job } = await db.from('staff_details').select('designation, photo_path').eq('profile_id', me.id).maybeSingle();
+  const photo = job?.photo_path ? (await photoLinks(db, [job.photo_path])).get(job.photo_path) : null;
   const places: Item[] = [
     { href: '/', label: t.home, icon: 'home' },
     ...(me.role === 'owner' ? [{ href: '/dashboard', label: t.dashboard, icon: 'grid' } as Item] : []),
@@ -47,9 +50,11 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             <Icon name="search" />
             <input name="search" placeholder={t.searchTickets} aria-label={t.searchTickets} />
           </form>
-          <ThemeButton />
           <Link className="cta" href="/tickets/new"><Icon name="plus" />{t.newTicket}</Link>
-          <Link className="me" href={`/staff/${me.id}`} aria-label={t.myProfile}>{initials(me.full_name)}</Link>
+          <Link className="me" href={`/staff/${me.id}`} aria-label={t.myProfile}>
+            <Avatar name={me.full_name} src={photo} />
+            <span><b>{me.full_name}</b><small>{job?.designation || t.roles[me.role]}</small></span>
+          </Link>
         </header>
         <main>{children}</main>
       </div>

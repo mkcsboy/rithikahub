@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RithikaHub, new look</title>
+<style>
+@font-face { font-family: 'Manrope'; src: url('../public/fonts/manrope.woff2') format('woff2'); font-weight: 200 800; }
+:root {
+  --bg: #eceef2; --card: #fff; --ink: #0f1115; --soft: #5d6472; --line: #e6e8ee; --chip: #f2f3f6;
+  --side: #0f1115; --side-ink: #f3f4f6; --side-soft: #9aa0ab; --side-hi: #23262d;
+  --blue: #1f3fd6; --blue-2: #0a2a9e; --gold: #f2b51d; --red: #e5484d; --green: #1f9d5c;
+  --heat0: #e9ebf0;
+}
+html.dark {
+  --bg: #0b0d11; --card: #15181e; --ink: #f2f3f5; --soft: #9aa1ad; --line: #252a33; --chip: #1e222a;
+  --side: #15181e; --side-hi: #252a33; --blue: #5b7cff; --heat0: #222731;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.45 'Manrope', system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+button { font: inherit; color: inherit; }
+.num { font-variant-numeric: tabular-nums; }
+
+.app { display: grid; grid-template-columns: 248px 1fr; gap: 14px; padding: 14px; max-width: 1440px; margin: 0 auto; min-height: 100vh; }
+
+/* sidebar: one dark card */
+.side { display: flex; flex-direction: column; gap: 14px; }
+.panel { background: var(--side); color: var(--side-ink); border-radius: 22px; padding: 16px 12px; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 14px; font-weight: 800; font-size: 17px; }
+.brand img { width: 34px; height: 34px; border-radius: 10px; object-fit: cover; background: var(--blue-2); }
+.nav a { display: flex; align-items: center; gap: 11px; padding: 10px 10px; border-radius: 12px; color: var(--side-soft); text-decoration: none; font-weight: 600; font-size: 14.5px; }
+.nav a svg { width: 18px; height: 18px; }
+.nav a.on { background: var(--side-hi); color: #fff; }
+.nav a .n { margin-left: auto; font-size: 12px; background: var(--gold); color: #111; border-radius: 999px; padding: 0 7px; font-weight: 800; }
+.sep { height: 1px; background: #23262d; margin: 12px 4px; }
+.ph { display: flex; justify-content: space-between; align-items: center; padding: 0 8px 8px; font-weight: 700; font-size: 14px; }
+.ph small { color: var(--side-soft); font-weight: 600; }
+.person { display: flex; align-items: center; gap: 10px; padding: 7px 8px; }
+.person b { display: block; font-size: 13.5px; font-weight: 700; }
+.person span { font-size: 12px; color: var(--side-soft); }
+.av { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; flex: none; position: relative; }
+.av i { position: absolute; right: -1px; bottom: -1px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--side); }
+.a1 { background: #ffd8b0; color: #6b3a00; } .a2 { background: #c9d6ff; color: #142a8a; } .a3 { background: #c8f0da; color: #0e5a33; } .a4 { background: #f6c9cc; color: #7a1418; }
+.prompt { border-radius: 22px; padding: 18px; color: #fff; background: var(--blue-2);
+  background-image: radial-gradient(rgba(255,255,255,.18) 1.2px, transparent 1.5px); background-size: 16px 16px; }
+.prompt h4 { margin: 0 0 4px; font-size: 18px; line-height: 1.2; }
+.prompt p { margin: 0 0 14px; font-size: 13px; color: #c9d2ff; }
+.prompt a { display: block; text-align: center; background: #fff; color: var(--blue-2); border-radius: 999px; padding: 10px; font-weight: 800; text-decoration: none; font-size: 14px; }
+
+/* main */
+.main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.top { display: flex; gap: 10px; align-items: center; }
+.search { flex: 1; height: 48px; background: var(--card); border-radius: 999px; display: flex; align-items: center; gap: 10px; padding: 0 18px; color: var(--soft); font-size: 14.5px; }
+.round { width: 48px; height: 48px; border-radius: 50%; background: var(--card); display: grid; place-items: center; border: 0; cursor: pointer; }
+.pill { height: 48px; border-radius: 999px; background: var(--ink); color: var(--bg); display: inline-flex; align-items: center; gap: 8px; padding: 0 20px; font-weight: 800; font-size: 14.5px; border: 0; white-space: nowrap; }
+svg { flex: none; }
+
+.row1 { display: grid; grid-template-columns: 1.15fr 1.15fr 0.9fr; gap: 14px; }
+.card { background: var(--card); border-radius: 22px; padding: 18px 20px; min-width: 0; }
+.ch { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.ch h3 { margin: 0; font-size: 18px; letter-spacing: -0.01em; }
+.ch p { margin: 2px 0 0; font-size: 12.5px; color: var(--soft); }
+.ch p b { color: var(--green); }
+.select { font-size: 12.5px; font-weight: 700; border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; white-space: nowrap; color: var(--soft); }
+.bignum { font-size: 34px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+
+.legend { display: flex; gap: 14px; font-size: 12.5px; color: var(--soft); margin-top: 6px; }
+.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+
+/* heat grid */
+.heat { display: grid; grid-template-columns: 34px repeat(7, 1fr); gap: 4px; font-size: 11.5px; color: var(--soft); align-items: center; }
+.heat b { height: 18px; border-radius: 5px; background: var(--heat0); display: block; }
+.heat .h1 { background: #ffe3a0; } .heat .h2 { background: var(--gold); } .heat .h3 { background: var(--blue); }
+html.dark .heat .h1 { background: #5a4a1c; }
+.heat .d { text-align: center; }
+
+/* needs action */
+.task { padding: 9px 0; }
+.task + .task { border-top: 1px solid var(--line); }
+.task div { display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; }
+.task small { display: block; color: var(--soft); font-size: 12px; margin: 1px 0 6px; }
+.bar { height: 5px; background: var(--chip); border-radius: 3px; overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 3px; }
+
+/* board */
+.board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.colh { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 17px; margin: 4px 4px 10px; }
+.colh span { font-size: 12px; background: var(--card); border-radius: 999px; padding: 1px 9px; }
+.tk { background: var(--card); border-radius: 18px; padding: 14px 16px; margin-bottom: 12px; }
+.tk .tg { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.tag { font-size: 11.5px; font-weight: 800; border-radius: 999px; padding: 3px 10px; }
+.t-black { background: var(--ink); color: var(--bg); } .t-red { background: var(--red); color: #fff; } .t-gold { background: var(--gold); color: #111; } .t-soft { background: var(--chip); color: var(--soft); } .t-green { background: #d8f3e4; color: #0f6b3b; }
+html.dark .t-green { background: #133b26; color: #7fe0a9; }
+.tk h5 { margin: 0; font-size: 15.5px; }
+.tk p { margin: 2px 0 10px; font-size: 13px; color: var(--soft); }
+.who { display: flex; align-items: center; gap: 9px; font-size: 13px; margin-bottom: 10px; }
+.who .av i { border-color: var(--card); }
+.who small { display: block; color: var(--soft); font-size: 11.5px; }
+.meta { display: flex; justify-content: space-between; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; font-size: 12.5px; color: var(--soft); font-weight: 600; }
+.meta span { display: inline-flex; align-items: center; gap: 5px; }
+.meta .late { color: var(--red); }
+.tk.hot { background: var(--ink); color: var(--bg); transform: rotate(-1.5deg); box-shadow: 0 14px 30px rgba(15,17,21,.25); }
+.tk.hot p, .tk.hot .meta, .tk.hot .who small { color: #a7adb8; }
+html.dark .tk.hot p, html.dark .tk.hot .meta, html.dark .tk.hot .who small { color: #555c68; }
+.tk.hot .meta { border-color: rgba(128,128,128,.25); }
+.tk.hot .late { color: #ff8a8d; }
+html.dark .tk.hot .late { color: var(--red); }
+
+.mode { position: fixed; right: 18px; bottom: 18px; z-index: 5; }
+
+@media (max-width: 1150px) {
+  .row1 { grid-template-columns: 1fr 1fr; }
+  .row1 .tasks { grid-column: span 2; }
+  .board { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 760px) {
+  .app { grid-template-columns: 1fr; padding: 10px; }
+  .side .panel .nav, .side .sep, .side .people { display: none; }
+  .side { display: contents; }
+  .side .panel { order: -1; padding: 10px 12px; border-radius: 18px; }
+  .side .panel .brand { padding: 0; }
+  .prompt { order: 2; }
+  .main { display: contents; }
+  .top { order: 0; } .top .pill span { display: none; } .top .pill { padding: 0 15px; }
+  .row1 { order: 1; grid-template-columns: 1fr; } .row1 .tasks { grid-column: auto; }
+  .board { order: 3; grid-template-columns: 1fr; }
+  .tk.hot { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<button class="pill mode" onclick="document.documentElement.classList.toggle('dark')">Light / dark</button>
+
+<div class="app">
+  <aside class="side">
+    <div class="panel">
+      <div class="brand"><img src="../public/brand/mark.webp" alt="">RithikaHub</div>
+      <nav class="nav">
+        <a class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Home</a>
+        <a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/></svg>Tickets<span class="n">14</span></a>
+        <a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>Day book</a>
+        <a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Closing</a>
+        <a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Attendance</a>
+        <a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21 20a6 6 0 0 0-4-5.6"/></svg>Staff</a>
+      </nav>
+      <div class="sep"></div>
+      <div class="people">
+        <div class="ph">In the shop today <small>3 of 4</small></div>
+        <div class="person"><span class="av a1">TM<i style="background:#22c55e"></i></span><div><b>Test Manager</b><span>In since 9:02 am</span></div></div>
+        <div class="person"><span class="av a2">KS<i style="background:#22c55e"></i></span><div><b>Kavya S</b><span>In since 9:15 am</span></div></div>
+        <div class="person"><span class="av a3">RM<i style="background:#22c55e"></i></span><div><b>Ravi M</b><span>In since 9:40 am</span></div></div>
+        <div class="person"><span class="av a4">DP<i style="background:#f2b51d"></i></span><div><b>Divya P</b><span>Not in yet</span></div></div>
+      </div>
+    </div>
+    <div class="prompt">
+      <h4>Kovur is not closed yet</h4>
+      <p>Count the drawer and close the day before you leave.</p>
+      <a href="#">Close the day</a>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="top">
+      <div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Ticket number, name or mobile</div>
+      <button class="round" aria-label="Light or dark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+      <button class="pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg><span>New ticket</span></button>
+    </div>
+
+    <div class="row1">
+      <section class="card">
+        <div class="ch"><div><h3>Shop income</h3><p><b>+12%</b> vs last week</p></div><span class="select">This week</span></div>
+        <div class="bignum num">₹21,640</div>
+        <svg viewBox="0 0 320 120" width="100%" style="margin-top:10px;display:block" aria-label="Income by day, cash and GPay">
+          <g fill="none" stroke="var(--line)" stroke-width="1"><path d="M0 30H320M0 65H320M0 100H320"/></g>
+          <path d="M0 100 L0 70 L53 62 L107 74 L160 48 L213 56 L267 30 L320 40 L320 100Z" fill="var(--blue)"/>
+          <path d="M0 100 L0 86 L53 80 L107 88 L160 72 L213 78 L267 62 L320 68 L320 100Z" fill="var(--gold)"/>
+          <g font-size="10" fill="var(--soft)" font-family="Manrope"><text x="0" y="116">Thu</text><text x="48" y="116">Fri</text><text x="100" y="116">Sat</text><text x="152" y="116">Sun</text><text x="204" y="116">Mon</text><text x="258" y="116">Tue</text><text x="296" y="116">Wed</text></g>
+        </svg>
+        <div class="legend"><span><i style="background:var(--blue)"></i>Cash</span><span><i style="background:var(--gold)"></i>GPay / QR</span></div>
+      </section>
+
+      <section class="card">
+        <div class="ch"><div><h3>Counter rush</h3><p>Entries per hour, last 7 days</p></div><span class="select">Kovur</span></div>
+        <div class="heat" aria-label="Busy hours grid">
+          <span>9 am</span><b class="h1"></b><b></b><b class="h1"></b><b></b><b class="h1"></b><b class="h2"></b><b></b>
+          <span>11</span><b class="h2"></b><b class="h3"></b><b class="h2"></b><b class="h1"></b><b class="h3"></b><b class="h3"></b><b class="h2"></b>
+          <span>1 pm</span><b class="h1"></b><b class="h2"></b><b></b><b class="h1"></b><b class="h2"></b><b class="h1"></b><b></b>
+          <span>3</span><b class="h2"></b><b class="h1"></b><b class="h2"></b><b class="h2"></b><b class="h1"></b><b class="h3"></b><b class="h1"></b>
+          <span>5</span><b class="h3"></b><b class="h3"></b><b class="h2"></b><b class="h3"></b><b class="h2"></b><b class="h3"></b><b class="h2"></b>
+          <span>7</span><b></b><b class="h1"></b><b></b><b class="h1"></b><b></b><b class="h2"></b><b></b>
+          <span></span><span class="d">Th</span><span class="d">Fr</span><span class="d">Sa</span><span class="d">Su</span><span class="d">Mo</span><span class="d">Tu</span><span class="d">We</span>
+        </div>
+        <div class="legend"><span><i style="background:var(--heat0)"></i>Quiet</span><span><i style="background:var(--gold)"></i>Busy</span><span><i style="background:var(--blue)"></i>Rush</span></div>
+      </section>
+
+      <section class="card tasks">
+        <div class="ch"><div><h3>Needs action</h3><p>For today</p></div><span class="bignum num">7</span></div>
+        <div class="task"><div><span>Overdue files</span><span class="num">2</span></div><small>Customers waiting past the due date</small><div class="bar"><i style="width:28%;background:var(--red)"></i></div></div>
+        <div class="task"><div><span>Documents missing</span><span class="num">3</span></div><small>Ask the customer to bring them</small><div class="bar"><i style="width:43%;background:var(--gold)"></i></div></div>
+        <div class="task"><div><span>Money due</span><span class="num">₹1,850</span></div><small>2 customers still to pay</small><div class="bar"><i style="width:60%;background:var(--blue)"></i></div></div>
+      </section>
+    </div>
+
+    <div class="board">
+      <div>
+        <div class="colh">New <span class="num">4</span></div>
+        <div class="tk"><div class="tg"><span class="tag t-black">Walk-in</span><span class="num" style="font-size:12px;color:var(--soft)">KVR-0049</span></div>
+          <h5>Driving licence</h5><p>Anand V · 98401 22314</p>
+          <div class="who"><span class="av a2">KS</span><div>Kavya S<small>Counter</small></div></div>
+          <div class="meta"><span>Due 15 Dec</span><span>0 of 4 papers</span></div></div>
+        <div class="tk"><div class="tg"><span class="tag t-soft">Renewal</span><span class="num" style="font-size:12px;color:var(--soft)">KVR-0050</span></div>
+          <h5>PAN card</h5><p>Selvi M · 90031 55120</p>
+          <div class="who"><span class="av a3">RM</span><div>Ravi M<small>Counter</small></div></div>
+          <div class="meta"><span>Due 16 Dec</span><span>1 of 3 papers</span></div></div>
+      </div>
+      <div>
+        <div class="colh">Documents <span class="num">6</span></div>
+        <div class="tk hot"><div class="tg"><span class="tag t-red">Overdue</span><span class="num" style="font-size:12px">KVR-0041</span></div>
+          <h5>PAN card correction</h5><p>Lakshmi R · 94440 18877</p>
+          <div class="who"><span class="av a1">TM</span><div>Test Manager<small>Manager</small></div></div>
+          <div class="meta"><span class="late">2 days late</span><span>2 of 3 papers</span></div></div>
+        <div class="tk"><div class="tg"><span class="tag t-gold">Waiting</span><span class="num" style="font-size:12px;color:var(--soft)">KVR-0044</span></div>
+          <h5>Voter ID</h5><p>Murugan S · 97899 40011</p>
+          <div class="who"><span class="av a2">KS</span><div>Kavya S<small>Counter</small></div></div>
+          <div class="meta"><span>Due today</span><span>1 of 2 papers</span></div></div>
+      </div>
+      <div>
+        <div class="colh">In progress <span class="num">3</span></div>
+        <div class="tk"><div class="tg"><span class="tag t-black">Submitted</span><span class="num" style="font-size:12px;color:var(--soft)">KVR-0047</span></div>
+          <h5>Passport application</h5><p>Priya K · 99620 31478</p>
+          <div class="who"><span class="av a3">RM</span><div>Ravi M<small>Counter</small></div></div>
+          <div class="meta"><span>Due 12 Dec</span><span>₹500 to pay</span></div></div>
+      </div>
+      <div>
+        <div class="colh">Ready <span class="num">1</span></div>
+        <div class="tk"><div class="tg"><span class="tag t-green">Ready</span><span class="num" style="font-size:12px;color:var(--soft)">KVR-0038</span></div>
+          <h5>Vehicle PUC</h5><p>Ravi T · 98843 66201</p>
+          <div class="who"><span class="av a1">TM</span><div>Test Manager<small>Manager</small></div></div>
+          <div class="meta"><span>Call customer</span><span>Paid</span></div></div>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

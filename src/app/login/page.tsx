@@ -2,7 +2,8 @@ import { redirect } from 'next/navigation';
 import { done, text, type Notice } from '@/lib/form';
 import { t } from '@/lib/messages';
 import { server } from '@/lib/supabase';
-import { Field, Flash } from '@/lib/ui';
+import { Icon } from '@/lib/icons';
+import { Flash } from '@/lib/ui';
 
 async function signIn(form: FormData) {
   'use server';
@@ -16,17 +17,24 @@ export default async function Login({ searchParams }: { searchParams: Promise<No
   return (
     <div className="login">
       <div className="login-box">
-        <div className="login-art"><img src="/brand/logo-full.webp" alt={t.appName} width={731} height={800} /></div>
         <main className="login-form">
-          <h1>{t.signIn}</h1>
+          <img className="login-mark" src="/brand/mark.webp" alt={t.appName} width={55} height={34} />
+          <h1>{t.welcomeBack}</h1>
           <p className="muted">{t.signInHint}</p>
           <Flash {...await searchParams} />
           <form action={signIn}>
-            <Field label={t.email} name="email" type="email" autoComplete="username" required />
-            <Field label={t.password} name="password" type="password" autoComplete="current-password" required />
+            <label className="line-field">
+              {t.email}
+              <span><Icon name="mail" /><input name="email" type="email" autoComplete="username" required /></span>
+            </label>
+            <label className="line-field">
+              {t.password}
+              <span><Icon name="key" /><input name="password" type="password" autoComplete="current-password" required /></span>
+            </label>
             <button>{t.signIn}</button>
           </form>
         </main>
+        <div className="login-art"><img src="/brand/logo-full.webp" alt="" width={731} height={800} /></div>
       </div>
     </div>
   );

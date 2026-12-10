@@ -1,6 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
+import { revalidatePath } from 'next/cache';
 import { done, optional, paise, text } from '@/lib/form';
 import { t } from '@/lib/messages';
 import { requireUser } from '@/lib/session';
@@ -86,6 +87,7 @@ export async function uploadPhoto(form: FormData) {
   const upload = await db.storage.from('staff-photos').upload(path, file, { contentType: file.type });
   if (upload.error) done(page, upload.error);
   const { error } = await db.rpc('set_staff_photo', { target, new_path: path });
+  revalidatePath('/', 'layout'); // the top bar shows the new photo too
   done(page, error);
 }
 
