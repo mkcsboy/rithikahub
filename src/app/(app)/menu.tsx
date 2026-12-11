@@ -29,6 +29,12 @@ export function SideToggle({ slim, labels }: { slim: boolean; labels: { small: s
     const next = !small;
     setSmall(next);
     document.querySelector('.shell')?.classList.toggle('slim', next);
+    // just made small: do not open it again on hover until the mouse has left the menu
+    const side = document.querySelector('.side');
+    if (next && side) {
+      side.classList.add('no-peek');
+      side.addEventListener('mouseleave', () => side.classList.remove('no-peek'), { once: true });
+    }
     document.cookie = `side=${next ? 'slim' : 'full'}; path=/; max-age=31536000; samesite=lax`;
   };
   const label = small ? labels.full : labels.small;
