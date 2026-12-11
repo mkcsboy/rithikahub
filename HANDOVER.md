@@ -81,7 +81,7 @@ Staff scan it with their own phone; the database checks the code, distance (100 
 ## Open items (as of 10 Dec 2026)
 1. **CallMeBot key**: the owner sent the message and got no key; waiting 24 hours. If it still fails, offer a
    **Telegram bot** instead (free, official) with the same report and times.
-2. **Check the first nightly backup** exists in R2 (`npx wrangler r2 object get` / list `backups/`).
+2. First nightly backup checked OK on 11 Dec 2026 (`backups/2026-12-11.json`, all 29 tables).
 3. **User guide PDF** needs updating (WhatsApp report, shop screen Close button, managers without attendance);
    it was built from `guide.html` with Chrome headless print-to-PDF. Owner said later.
 4. **Wallets, later maybe** (owner said not now): a screen with every wallet's balance, a mismatch check of
