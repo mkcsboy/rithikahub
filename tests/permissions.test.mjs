@@ -815,7 +815,7 @@ test('report: owner only, and its totals match the dashboard', async () => {
     assert.equal(total('expense'), extra, `${b.branch_name} expense`);
   }
   const sources = new Set(rows.map((r) => r.source));
-  for (const source of ['Passport', 'Xerox', 'money_transfer']) assert.ok(sources.has(source), source);
+  for (const source of ['Passport – Government', 'Xerox', 'money_transfer']) assert.ok(sources.has(source), source);
   // an older general owner expense shows only when the period reaches it
   await db.query(`insert into public.owner_expenses (business_date, amount_paise, purpose, created_by)
                   values (public.today() - 20, 700, 'x', $1)`, [OWNER]);
@@ -833,7 +833,7 @@ test('owner profit: a sale counts price minus cost; a staff expense counts once 
   await addEntry(STAFF, A, 'sale', 60, { service: pvc });
   const sale = await lastEntry();
   assert.deepEqual([Number(sale.cost_paise), ...money(sale)], [2000, 60, 0, 40]);
-  await denied(as(STAFF, `insert into public.entries (branch_id, kind, service_id, amount_paise, cost_paise)
+  await denied(as(STAFF, `insert into public.entries (branch_id, kind, service_id, amount_paise, usual_cost_paise)
                           values ($1, 'sale', $2, 6000, 0)`, [A, pvc]));
   // a later cost change leaves the earlier sale alone
   await as(OWNER, `update public.services set actual_cost_paise = 3000 where id = $1`, [pvc]);
@@ -913,4 +913,32 @@ test('backup: every table of the app is in the nightly copy', async () => {
   const { TABLES } = await import('../worker/backup.mjs');
   const all = (await db.query(`select tablename from pg_tables where schemaname = 'public' order by 1`)).rows.map((r) => r.tablename);
   assert.deepEqual([...TABLES].sort(), all);
+});
+
+// ---- Same name with different work; deduction changed on one entry ----
+test('a service name repeats with different work; a changed deduction stays on that entry only', async () => {
+  const add = (name, work, cost, ticket) => as(OWNER,
+    `insert into public.services (name, category, actual_cost_paise, expected_days, needs_ticket)
+     values ($1, $2, $3, $4, $5) returning id`, [name, work, cost, ticket ? 7 : null, ticket]);
+  await add('AADHAR', 'Address change', 7500, true);
+  await add('AADHAR', 'Number change', null, true); // no deduction
+  await assert.rejects(add('aadhar ', 'address CHANGE', 0, true), /services_name_work_key/);
+
+  const copy = (await add('Xerox A4', 'Counter', 50, false))[0].id;
+  const sell = async (quantity, cost) => (await as(STAFF,
+    `insert into public.entries (branch_id, kind, service_id, amount_paise, quantity, cost_paise)
+     values ($1, 'sale', $2, 4000, $3, $4) returning cost_paise, usual_cost_paise, income_paise`,
+    [A, copy, quantity, cost]))[0];
+  const numbers = (row) => [row.cost_paise, row.usual_cost_paise, row.income_paise].map(Number);
+  assert.deepEqual(numbers(await sell(20, null)), [1000, 1000, 3000]); // usual, times quantity
+  assert.deepEqual(numbers(await sell(20, 1500)), [1500, 1000, 2500]); // changed by staff
+  assert.deepEqual(numbers(await sell(1, 0)), [0, 50, 4000]); // a typed 0 is kept
+
+  const aadhar = (await db.query(`select id from public.services where name = 'AADHAR' and category = 'Address change'`)).rows[0].id;
+  const ticket = (await as(STAFF, `select public.create_ticket($1, '9000011111', 'C', $2, 25000, 0, 'cash', 9000) id`, [A, aadhar]))[0].id;
+  const [row] = await as(STAFF, `select * from public.ticket_list('all', null, $1)`, [ticket]);
+  assert.deepEqual([row.service_name, Number(row.cost_paise), Number(row.usual_cost_paise)], ['AADHAR – Address change', 9000, 7500]);
+
+  const list = await db.query('select actual_cost_paise c from public.services where id = any($1) order by 1', [[copy, aadhar]]);
+  assert.deepEqual(list.rows.map((r) => Number(r.c)), [50, 7500]); // the service list did not change
 });

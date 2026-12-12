@@ -19,6 +19,7 @@ export async function createTicket(form: FormData) {
     charged: money(form, 'charged'),
     paid: money(form, 'paid'),
     mode: text(form, 'mode'),
+    cost: paise(optional(form, 'cost')),
   });
   if (error) done(`/tickets/new?mobile=${encodeURIComponent(text(form, 'mobile'))}`, error);
   redirect(`/tickets/${data}?ok=1`);

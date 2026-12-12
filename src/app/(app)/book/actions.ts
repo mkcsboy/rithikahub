@@ -17,6 +17,9 @@ export async function addEntry(form: FormData) {
     charge_paise: paise(optional(form, 'charge')) ?? 0,
     pay_mode: optional(form, 'pay_mode') ?? 'cash',
     charge_mode: optional(form, 'charge_mode') ?? 'cash',
+    // left out, the database uses the service's usual deduction
+    ...(optional(form, 'cost') !== null && { cost_paise: paise(optional(form, 'cost')) }),
+    ...(optional(form, 'quantity') !== null && { quantity: Number(text(form, 'quantity')) }),
     note: optional(form, 'note'),
   });
   done(back(form), error);

@@ -3,7 +3,8 @@ import { Icon } from '@/lib/icons';
 import { DayPicker, DayTabs, pickDay, rs, Stats, type DayQuery, type Summary } from '@/lib/day';
 import { t } from '@/lib/messages';
 import { requireUser } from '@/lib/session';
-import { ServiceSelect } from '@/lib/service-select';
+import { KeepTyped } from '@/lib/keep-typed';
+import { ServiceFields } from '@/lib/service-select';
 import { Empty, Field, Flash } from '@/lib/ui';
 import { addEntry, cancelEntry } from './actions';
 
@@ -13,6 +14,7 @@ type Entry = {
   pay_mode: 'cash' | 'qr'; charge_mode: 'cash' | 'qr'; note: string | null; created_at: string; created_by_name: string | null;
   cancelled_at: string | null; cancel_reason: string | null; cancelled_by_name: string | null;
   ticket_id: string | null; ticket_number: string | null;
+  quantity: number; cost_paise: number; usual_cost_paise: number | null;
 };
 
 const HAS_CHARGE: Kind[] = ['money_transfer', 'aeps_cash', 'qr_cash'];
@@ -23,7 +25,7 @@ const ADDABLE = (Object.keys(t.kinds) as Kind[]).filter((k) => !FROM_TICKETS.inc
 
 export default async function DayBook({ searchParams }: { searchParams: Promise<DayQuery> }) {
   const query = await searchParams;
-  const { db } = await requireUser();
+  const { db, me } = await requireUser();
   const { branches, branch, date } = await pickDay(db, query);
   if (!branch) return <p>{t.noBranch}</p>;
 
@@ -31,7 +33,7 @@ export default async function DayBook({ searchParams }: { searchParams: Promise<
   const [{ data: totals }, { data: entries }, { data: services }] = await Promise.all([
     db.rpc('day_summary', { branch: branch.id, day: date }).single<Summary>(),
     db.rpc('day_entries', { branch: branch.id, day: date }),
-    db.from('services').select('id, name, category, price_paise').eq('is_active', true).eq('needs_ticket', false).order('name'),
+    db.from('services').select('id, name, category, price_paise, actual_cost_paise').eq('is_active', true).eq('needs_ticket', false).order('name'),
   ]);
   // counter items first, because they are entered most often
   const items = [...(services ?? [])].sort((a, b) => Number(b.category === 'Counter') - Number(a.category === 'Counter'));
@@ -64,12 +66,14 @@ export default async function DayBook({ searchParams }: { searchParams: Promise<
       {/* a new key after each save empties the boxes */}
       <form action={addEntry} key={`${kind}-${entries?.length ?? 0}`}>
         {hidden}
-        {kind === 'sale' && (
-          <ServiceSelect label={t.item} target="amount"
-            choices={items.map((s) => ({ id: s.id, label: s.name, price: s.price_paise }))} />
+        <KeepTyped id={`book-${kind}`} />
+        {kind === 'sale' ? (
+          <ServiceFields labels={{ service: t.item, quantity: t.quantity, amount: t.amount, cost: t.cost }}
+            amountName="amount" withQuantity
+            choices={items.map((s) => ({ id: s.id, name: s.name, work: s.category, price: s.price_paise, cost: s.actual_cost_paise }))} />
+        ) : (
+          <Field label={t.amount} name="amount" type="number" inputMode="decimal" min="0.01" step="0.01" required />
         )}
-        <Field label={t.amount} name="amount" type="number" inputMode="decimal" min="0.01" step="0.01" required
-          defaultValue={kind === 'sale' && items[0]?.price_paise ? (items[0].price_paise / 100).toFixed(2) : undefined} />
         {HAS_CHARGE.includes(kind) && (
           <Field label={t.charge} name="charge" type="number" inputMode="decimal" min="0" step="0.01" required />
         )}
@@ -115,7 +119,7 @@ export default async function DayBook({ searchParams }: { searchParams: Promise<
       {(entries as Entry[] | null)?.map((e) => (
         <div className={e.cancelled_at ? 'entry cancelled' : 'entry'} key={e.id}>
           <div className="entry-head">
-            <strong>{e.service_name ?? t.kinds[e.kind]}</strong>
+            <strong>{e.service_name ?? t.kinds[e.kind]}{e.quantity > 1 && ` × ${e.quantity}`}</strong>
             {e.ticket_id && <Link className="tag-link" href={`/tickets/${e.ticket_id}`}>{e.ticket_number}</Link>}
             <b className="amt">{rs(e.amount_paise)}{HAS_CHARGE.includes(e.kind) && ` + ${rs(e.charge_paise)}`}</b>
           </div>
@@ -126,6 +130,9 @@ export default async function DayBook({ searchParams }: { searchParams: Promise<
                 : HAS_MODE.includes(e.kind) ? (e.pay_mode === 'qr' ? t.qr : t.cash) : null]
               .filter(Boolean).join(' · ')}
           </div>
+          {me.role === 'owner' && e.usual_cost_paise !== null && e.cost_paise !== e.usual_cost_paise && (
+            <div><span className="tag warn-tag">{t.costChanged(rs(e.usual_cost_paise))}</span></div>
+          )}
           {e.note && <div className="note">{e.note}</div>}
           {e.cancelled_at ? (
             <div className="muted">{t.cancelled}: {e.cancel_reason} ({e.cancelled_by_name})</div>

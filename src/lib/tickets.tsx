@@ -3,7 +3,7 @@ import { t } from './messages';
 export type Status = keyof typeof t.statuses;
 export type Ticket = {
   id: string; number: string; branch_id: string; branch_name: string; customer_name: string; mobile: string;
-  service_name: string; status: Status; due_date: string; charged_paise: number; cost_paise: number;
+  service_name: string; status: Status; due_date: string; charged_paise: number; cost_paise: number; usual_cost_paise: number | null;
   paid_paise: number; missing_documents: number; handled_by_name: string; created_at: string;
 };
 

@@ -1,6 +1,7 @@
 import { rupees, type Notice } from '@/lib/form';
 import { t } from '@/lib/messages';
 import { requireUser } from '@/lib/session';
+import { KeepTyped } from '@/lib/keep-typed';
 import { Field, Flash } from '@/lib/ui';
 import { saveService, toggleService } from './actions';
 
@@ -14,7 +15,8 @@ function ServiceForm({ service, isOwner }: { service?: Service; isOwner: boolean
   return (
     <form action={saveService}>
       <input type="hidden" name="id" value={service?.id ?? ''} />
-      <Field label={t.name} name="name" defaultValue={service?.name} required />
+      {!service && <KeepTyped id="service" />}
+      <Field label={t.serviceName} name="name" list="service-names" defaultValue={service?.name} required />
       <Field label={t.category} name="category" defaultValue={service?.category} required />
       {isOwner && (
         <label>
@@ -43,7 +45,7 @@ function ServiceForm({ service, isOwner }: { service?: Service; isOwner: boolean
 export default async function Services({ searchParams }: { searchParams: Promise<Notice> }) {
   const { db, me } = await requireUser();
   const canEdit = me.role !== 'staff';
-  const { data } = await db.from('services').select('*').order('category').order('name');
+  const { data } = await db.from('services').select('*').order('name').order('category');
   // The database returns history to managers and the owner only.
   const { data: log } = canEdit ? await db.rpc('service_history') : { data: [] };
   const when = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' });
@@ -52,6 +54,9 @@ export default async function Services({ searchParams }: { searchParams: Promise
     <>
       <h1>{t.services}</h1>
       <Flash {...await searchParams} />
+      <datalist id="service-names">
+        {[...new Set(data?.map((s) => s.name))].map((name) => <option key={name} value={name} />)}
+      </datalist>
       <div className={canEdit ? 'split-page' : undefined}>
       <section className="card entries">
       <h2 className="split">{t.services} <span className="tag">{t.servicesCount(data?.length ?? 0)}</span></h2>

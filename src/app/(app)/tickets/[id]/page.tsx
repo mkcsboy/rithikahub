@@ -66,6 +66,9 @@ export default async function TicketPage({ params, searchParams }: {
       ]}>
         {due(ticket) > 0 && <span className="tag bad">{t.notFullyReceived}</span>}
         {ticket.charged_paise < ticket.cost_paise && <span className="tag bad">{t.belowCost}</span>}
+        {me.role === 'owner' && ticket.usual_cost_paise !== null && ticket.cost_paise !== ticket.usual_cost_paise && (
+          <span className="tag warn-tag">{t.costChanged(rs(ticket.usual_cost_paise))}</span>
+        )}
       </Totals>
 
 

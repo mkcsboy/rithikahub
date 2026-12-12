@@ -2,6 +2,7 @@ import Link from '@/lib/link';
 import { cookies } from 'next/headers';
 import type { ReactNode } from 'react';
 import { Icon } from '@/lib/icons';
+import { NoWheel } from '@/lib/keep-typed';
 import { t } from '@/lib/messages';
 import { photoLinks } from '@/lib/photos';
 import { requireUser } from '@/lib/session';
@@ -62,7 +63,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             <span><b>{me.full_name}</b><small>{job?.designation || t.roles[me.role]}</small></span>
           </Link>
         </header>
-        <main>{children}</main>
+        <main><NoWheel />{children}</main>
       </div>
 
       <nav className="dock" aria-label={t.more}>

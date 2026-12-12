@@ -1,8 +1,8 @@
-import { rupees } from '@/lib/form';
 import { t } from '@/lib/messages';
 import { requireUser } from '@/lib/session';
 import { PayMode } from '@/lib/tickets';
-import { ServiceSelect } from '@/lib/service-select';
+import { KeepTyped } from '@/lib/keep-typed';
+import { ServiceFields } from '@/lib/service-select';
 import { Field, Flash } from '@/lib/ui';
 import { createTicket } from '../actions';
 
@@ -18,7 +18,7 @@ export default async function NewTicket({ searchParams }: { searchParams: Promis
     ? await Promise.all([
         db.rpc('find_customer', { phone: mobile }),
         db.from('branches').select('id, name').eq('is_active', true).order('name'),
-        db.from('services').select('id, name, actual_cost_paise, price_paise').eq('is_active', true).eq('needs_ticket', true).order('name'),
+        db.from('services').select('id, name, category, actual_cost_paise, price_paise').eq('is_active', true).eq('needs_ticket', true).order('name'),
       ])
     : [{ data: null }, { data: null }, { data: null }];
 
@@ -33,6 +33,7 @@ export default async function NewTicket({ searchParams }: { searchParams: Promis
       {ready && (
         <form action={createTicket} className="card" key={mobile}>
           <input type="hidden" name="mobile" value={mobile} />
+          <KeepTyped id="ticket" />
           <Field label={t.customerName} name="name" defaultValue={known ?? ''} readOnly={!!known} required />
           <label>
             {t.branch}
@@ -40,12 +41,11 @@ export default async function NewTicket({ searchParams }: { searchParams: Promis
               {branches?.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
             </select>
           </label>
-          <ServiceSelect label={t.service} target="charged"
+          <ServiceFields labels={{ service: t.service, amount: t.chargeInput, cost: t.cost }} amountName="charged"
             placeholder={<option value="" disabled>{t.choose}</option>}
             choices={(services ?? []).map((s) => ({
-              id: s.id, label: `${s.name} (${t.serviceAmount} ₹${rupees(s.actual_cost_paise)})`, price: s.price_paise,
+              id: s.id, name: s.name, work: s.category, price: s.price_paise, cost: s.actual_cost_paise,
             }))} />
-          <Field label={t.chargeInput} name="charged" type="number" inputMode="decimal" min="0" step="0.01" required />
           <Field label={t.receivedNow} name="paid" type="number" inputMode="decimal" min="0" step="0.01" defaultValue="0" required />
           <PayMode />
           <button>{t.createTicket}</button>

@@ -8,7 +8,7 @@ Business management web app for multi-branch service centres.
 ## 1. Tech and ground rules
 
 - Next.js (TypeScript), mobile first
-- Supabase: database, authentication, staff photos. Free plan keeps no backups: run `npm run backup`
+- Supabase: database, authentication, staff photos. Free plan keeps no backups, so the app saves all tables to R2 every night (see 3.8); `npm run backup` makes a copy on the computer at any time
 - Cloudflare R2 (private bucket): customer document copies; photos are made smaller before upload. The app refuses new copies past 9 GB stored, inside the free 10 GB
 - No paid Cloudflare plan: stay on Workers Free, which stops with an error at its limit instead of charging. Pages are not fetched ahead of a click
 - Hosting: Cloudflare
@@ -34,7 +34,8 @@ Business management web app for multi-branch service centres.
 | Services | View | Add and edit | Add, edit, disable |
 | Branches and rules | View own | View own | Add, edit, disable |
 
-- Login is by email and password.
+- Login is by email and password. The owner can give a staff member or manager a new password.
+- Each shop has one manager login, the shop's portal, used on the shop computer. Managers do not mark attendance, apply for leave or get a salary in the app, and are not on attendance lists. The attendance, leave and salary rows above are for staff.
 - A staff member can belong to more than one branch. There can be several owners.
 - A ticket is visible to all staff in its branch, so a colleague can take it over.
 - If a branch has no manager, the owner does the manager's tasks.
@@ -55,6 +56,9 @@ Business management web app for multi-branch service centres.
 - One list shared by all branches; changes are logged
 - Name, category, actual cost (what the company pays to do the service), required documents (optional), expected days, renewal period (optional)
 - A ticket keeps the cost that applied when it was created
+- One service name can have several kinds of work (the category); only the pair must be unique
+- A service has a usual cost (deduction) and customer price; both may be blank. Staff may change both on a day book sale or a new ticket. The change stays on that entry; the service list is not changed, and the owner sees when the deduction differs from the usual
+- A day book sale has a quantity; the usual amounts are multiplied by it
 - Counter items (xerox, print, etc.) are in the same list under their own category, with cost and expected days optional **[CONFIRM]**
 - The owner marks each service as a quick sale or as needing a ticket. A ticket service cannot also be sold in the day book
 
@@ -94,6 +98,7 @@ Owner accounting follows the owner's own method and will be defined later.
 
 **Counter sales (replaces the handwritten daily book)**
 - Each entry: item, amount, cash or GPay/QR. Entered as it happens or later
+- A sale's shop income is the amount minus the service cost at that moment
 - Items include xerox, print, colour print, lamination, spiral binding, scan, PVC card, photo, DTP and online services
 - GPay/QR amounts count in sales totals (branch and owner dashboards) but not in counter cash
 
@@ -118,6 +123,7 @@ Owner accounting follows the owner's own method and will be defined later.
 
 **Expenses**
 - Staff or manager enter them directly; counter cash goes down at once; no approval
+- Shop expenses reduce only the drawer, not the owner's net (see 3.7)
 
 **Daily closing per branch**
 - Opening cash is a fixed amount for each branch, the same every day; it can differ between branches. The owner sets it **[CONFIRM]**
@@ -138,6 +144,8 @@ Owner accounting follows the owner's own method and will be defined later.
 - Shop screen shows a branch QR code that changes every 60 seconds
 - Staff scan from their registered phone; location is checked
 - The shop screen is a device signed in as the manager or owner. A code stays valid for 60 to 120 seconds
+- The code works only while the shop screen is open; closing it stops the code at once or within 2 minutes
+- Only staff check in and out, and only staff apply for leave
 - The first phone a person uses becomes theirs; the manager or owner can reset it (logged)
 - The owner sets each shop's location and distance (default 100 m). One check-in and one check-out a day
 - Check-in and check-out use server time
@@ -155,7 +163,7 @@ Owner accounting follows the owner's own method and will be defined later.
 
 ### 3.7 Owner dashboard
 - Switch between one branch and all branches
-- Today: collected amount, service amount, revenue amount, expenses, net (revenue - expenses)
+- Today: collected amount, service amount, revenue amount, expenses, net (revenue - the owner's own expenses)
 - Overdue files, dues, cash mismatches, low wallets
 - Attendance today; pending leave approvals
 - Charts: revenue and expense over time, earnings by service, branch ranking
@@ -163,13 +171,18 @@ Owner accounting follows the owner's own method and will be defined later.
 - The owner can record an expense with branch, amount and purpose (details with owner accounting)
 - Only the owner sees the dashboard
 - A ticket's revenue (charge minus service cost) and service amount count on the day the ticket is created, and are marked while money is due. Cancelled and rejected tickets are taken out, so an earlier day can change
-- Revenue = ticket revenue + day book income (counter sales in full, one third of money transfer charges, hand cash charges)
+- Revenue = ticket revenue + day book income (counter sales minus service cost, one third of money transfer charges, hand cash charges)
 - Collected = ticket money (minus refunds) + counter sales + charges. The amount a customer transfers or recharges is left out
 - Overdue files and dues are all that stand now; cash mismatches cover the last 30 days
-- An owner expense does not reduce a drawer; it only reduces net, and can be for one branch or general. Salaries are not taken from net for now
+- An owner expense does not reduce a drawer; it only reduces net, and can be for one branch or general. It is typed in, or picked from a shop expense (only once). Salaries are not taken from net for now
 - Renewal reminders show from 30 days before the due date, counted from delivery
 - A renewal stays listed until the customer gets a new ticket for the same service
 - Charts cover the last 7 or 30 days. Branches are ranked by net; general expenses count only for all branches together
+
+### 3.8 Daily report and backup
+- WhatsApp report to the owners (through CallMeBot, free): sent at 10:30 pm if every shop has closed the day, else at 11 pm naming the open shops. Once a day
+- Each owner saves their own CallMeBot key on the Change password page
+- At 2:00 am all tables are saved to R2; the last 30 nights are kept. Photos and document copies are not in it
 
 ## 4. Security and privacy
 
@@ -197,11 +210,18 @@ Finish and test each step before starting the next. Steps 2 and 3 were swapped s
 
 ## 6. Setup data (entered in the app, not hardcoded)
 
-The owner adds branches (name and code). The manager or owner adds services. The names below are optional test data only.
+The owner adds branches (name and code). The manager or owner adds services. The service names below are examples only.
 
-**Test branches:** Kovur (KVR), Mugalivakkam (MGV), Paraniputhur (PPR). Codes are **[CONFIRM]**
+**Shops:**
 
-**Test logins:** one staff, one branch manager, one owner. Passwords stay in a local file that is not committed.
+| Shop | Code | Phone |
+|---|---|---|
+| Pattur | PTR | 9514474999 |
+| Paraniputhur | PPR | 8148881917 |
+| Kovur | KVR | 8248383338 |
+| Madhanandhapuram (was Mugalivakkam) | MDP | 7305758588 |
+
+Each shop has its map point and a 100 m check-in distance.
 
 **Example services:**
 
@@ -228,7 +248,5 @@ For testing, use any dummy cost, an empty checklist and 7 expected days.
 
 ## 7. Open questions
 
-1. How many branches and staff?
-2. Which branches have a manager?
-3. How close to the shop must staff be to check in? (suggested: 100 m)
-4. How does the owner's own accounting work?
+1. How many staff?
+2. How does the rest of the owner's own accounting work? (Built so far: owner expenses and net. Salaries are not taken from net.)
